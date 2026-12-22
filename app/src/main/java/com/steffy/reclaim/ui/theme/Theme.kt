@@ -68,6 +68,7 @@ fun ReclaimTheme(
     }
     MaterialTheme(
         colorScheme = scheme,
+        typography = ReclaimTypography,
         content = content,
     )
 }

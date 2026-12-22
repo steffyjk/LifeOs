@@ -6,6 +6,7 @@ import com.steffy.reclaim.database.GoalEntity
 import com.steffy.reclaim.database.MirrorEntryEntity
 import com.steffy.reclaim.database.ReclaimDatabase
 import com.steffy.reclaim.database.TaskEntity
+import com.steffy.reclaim.database.WeightEntryEntity
 import com.steffy.reclaim.database.XpEventEntity
 import com.steffy.reclaim.domain.AppMeta
 import com.steffy.reclaim.domain.EnergyLevel
@@ -21,11 +22,13 @@ import com.steffy.reclaim.domain.ReclaimTask
 import com.steffy.reclaim.domain.TaskStatus
 import com.steffy.reclaim.domain.ThemeMode
 import com.steffy.reclaim.domain.XpEvent
+import com.steffy.reclaim.weight.WeightTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import kotlin.math.roundToLong
 
 interface ReclaimRepository {
     fun observeGoals(): Flow<List<Goal>>
@@ -52,6 +55,9 @@ interface ReclaimRepository {
     )
     suspend fun applyPlan(plan: GeneratedPlan, addTasksToToday: Boolean, todayEpochDay: Long)
     suspend fun logGoalMetric(goalId: String, newValue: Double, todayEpochDay: Long): Boolean
+    suspend fun syncHealthWeightFromTracker(weightKg: Double)
+    suspend fun togglePauseGoal(goalId: String)
+    suspend fun deleteGoal(goalId: String)
     suspend fun saveMirror(epochDay: Long, answer: MirrorAnswer, note: String): Boolean
     suspend fun resolveComeback(reason: String, anchorTaskId: String?, todayEpochDay: Long)
     suspend fun simulateAbsence(daysAway: Long, todayEpochDay: Long)
@@ -73,6 +79,8 @@ class RoomReclaimRepository(
     private val xpEventDao = database.xpEventDao()
     private val mirrorDao = database.mirrorDao()
     private val metaDao = database.appMetaDao()
+    private val weightDao = database.weightDao()
+    private val profileDao = database.profileDao()
 
     override fun observeGoals(): Flow<List<Goal>> =
         goalDao.observeAll().map { list -> list.map(GoalEntity::toDomain) }
@@ -402,12 +410,65 @@ class RoomReclaimRepository(
             ) != -1L
             goalDao.update(
                 goal.copy(
-                    currentValue = newValue,
+                    currentValue = roundMetric(goal.unit, newValue),
                     gp = if (awarded) goal.gp + 10 else goal.gp,
                 ),
             )
+            // Keep Weight Tracker and Profile in sync when logging kg on a Health goal.
+            if (goal.unit == "kg" && newValue in 1.0..500.0) {
+                val now = System.currentTimeMillis()
+                val window = WeightTime.localDayWindow(now)
+                val todayEntry = weightDao.loadForLocalDay(window.startInclusive, window.endExclusive)
+                if (todayEntry != null) {
+                    weightDao.update(todayEntry.copy(weightKg = roundMetric("kg", newValue), recordedAt = now))
+                } else {
+                    weightDao.insert(
+                        WeightEntryEntity(
+                            id = UUID.randomUUID().toString(),
+                            weightKg = roundMetric("kg", newValue),
+                            recordedAt = now,
+                            createdAt = now,
+                        ),
+                    )
+                }
+                profileDao.loadProfile()?.let { profile ->
+                    profileDao.saveProfile(profile.copy(currentWeightKg = roundMetric("kg", newValue)))
+                }
+            }
             awarded
         }
+
+    override suspend fun syncHealthWeightFromTracker(weightKg: Double) {
+        if (!weightKg.isFinite() || weightKg !in 1.0..500.0) return
+        val rounded = roundMetric("kg", weightKg)
+        database.withTransaction {
+            goalDao.loadAll()
+                .filter { it.pillar == Pillar.HEALTH.name && it.unit == "kg" }
+                .forEach { goal ->
+                    if (goal.currentValue != rounded) {
+                        goalDao.update(goal.copy(currentValue = rounded))
+                    }
+                }
+        }
+    }
+
+    override suspend fun togglePauseGoal(goalId: String) {
+        database.withTransaction {
+            val goal = goalDao.loadById(goalId) ?: return@withTransaction
+            val nextStatus = if (goal.status == GoalStatus.PAUSED.name) {
+                GoalStatus.ACTIVE.name
+            } else {
+                GoalStatus.PAUSED.name
+            }
+            goalDao.update(goal.copy(status = nextStatus))
+        }
+    }
+
+    override suspend fun deleteGoal(goalId: String) {
+        database.withTransaction {
+            goalDao.deleteById(goalId)
+        }
+    }
 
     override suspend fun saveMirror(epochDay: Long, answer: MirrorAnswer, note: String): Boolean =
         database.withTransaction {
@@ -546,13 +607,52 @@ class RoomReclaimRepository(
             )
         }
         root.put("xpEvents", xpJson)
+
+        val mirrorJson = JSONArray()
+        mirrorDao.loadAll().forEach { m ->
+            mirrorJson.put(
+                JSONObject()
+                    .put("epochDay", m.epochDay)
+                    .put("answer", m.answer)
+                    .put("note", m.note)
+                    .put("updatedAt", m.updatedAt),
+            )
+        }
+        root.put("mirrorEntries", mirrorJson)
+
+        val weightsJson = JSONArray()
+        weightDao.loadHistory().forEach { w ->
+            weightsJson.put(
+                JSONObject()
+                    .put("id", w.id)
+                    .put("weightKg", w.weightKg)
+                    .put("recordedAt", w.recordedAt),
+            )
+        }
+        root.put("weightEntries", weightsJson)
+
+        metaDao.load()?.let { meta ->
+            root.put(
+                "meta",
+                JSONObject()
+                    .put("lastActiveEpochDay", meta.lastActiveEpochDay)
+                    .put("dailyCapacityMin", meta.dailyCapacityMin)
+                    .put("bufferPercent", meta.bufferPercent)
+                    .put("mentorTone", meta.mentorTone)
+                    .put("themeMode", meta.themeMode)
+                    .put("daysShownUp", meta.daysShownUp),
+            )
+        }
         root.toString(2)
     }
+
+    private fun roundMetric(unit: String, value: Double): Double =
+        if (unit == "kg") (value * 10.0).roundToLong() / 10.0 else value.coerceAtLeast(0.0)
 
     private fun adjustMetric(goal: GoalEntity, delta: Double, add: Boolean): Double {
         if (delta == 0.0) return goal.currentValue
         val signed = if (add) delta else -delta
-        return (goal.currentValue + signed).coerceAtLeast(0.0)
+        return roundMetric(goal.unit, (goal.currentValue + signed).coerceAtLeast(0.0))
     }
 }
 

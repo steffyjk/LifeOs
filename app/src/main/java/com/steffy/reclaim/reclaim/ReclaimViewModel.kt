@@ -18,6 +18,7 @@ import com.steffy.reclaim.domain.ReclaimTask
 import com.steffy.reclaim.domain.ThemeMode
 import com.steffy.reclaim.domain.XpEvent
 import com.steffy.reclaim.profile.ProfileDates
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -56,17 +58,18 @@ data class ReclaimUiState(
         get() = tasks.filter { it.plannedEpochDay == todayEpochDay }
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReclaimViewModel(
     private val repository: ReclaimRepository,
 ) : ViewModel() {
-    private val todayEpochDay: Long = ProfileDates.todayEpochDay()
+    private val todayEpochDayFlow = MutableStateFlow(ProfileDates.todayEpochDay())
     private val selectedEnergy = MutableStateFlow<EnergyLevel?>(null)
     private val _feedback = MutableSharedFlow<ReclaimFeedback>(extraBufferCapacity = 4)
     val feedback: SharedFlow<ReclaimFeedback> = _feedback.asSharedFlow()
 
     init {
         viewModelScope.launch {
-            repository.ensureInitialized(todayEpochDay)
+            repository.ensureInitialized(todayEpochDayFlow.value)
         }
     }
 
@@ -74,20 +77,22 @@ class ReclaimViewModel(
         repository.observeGoals(),
         repository.observeTasks(),
         repository.observeXpEvents(),
-        repository.observeMirrorForDay(todayEpochDay),
-        combine(repository.observeMeta(), selectedEnergy) { meta, energy -> meta to energy },
-    ) { goals, tasks, xpEvents, mirror, (metaOrNull, energy) ->
-        val meta = metaOrNull ?: AppMeta(lastActiveEpochDay = todayEpochDay)
+        todayEpochDayFlow.flatMapLatest { day -> repository.observeMirrorForDay(day) },
+        combine(repository.observeMeta(), selectedEnergy, todayEpochDayFlow) { meta, energy, day ->
+            Triple(meta, energy, day)
+        },
+    ) { goals, tasks, xpEvents, mirror, (metaOrNull, energy, today) ->
+        val meta = metaOrNull ?: AppMeta(lastActiveEpochDay = today)
         val insights = InsightsEngine.compute(
             goals = goals,
             tasks = tasks,
             xpEvents = xpEvents,
             meta = meta,
-            todayEpochDay = todayEpochDay,
+            todayEpochDay = today,
             energyFilter = energy,
         )
         ReclaimUiState(
-            todayEpochDay = todayEpochDay,
+            todayEpochDay = today,
             goals = goals,
             tasks = tasks,
             xpEvents = xpEvents,
@@ -100,16 +105,26 @@ class ReclaimViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ReclaimUiState(todayEpochDay = todayEpochDay),
+        initialValue = ReclaimUiState(todayEpochDay = todayEpochDayFlow.value),
     )
+
+    fun refreshToday(currentEpochDay: Long = ProfileDates.todayEpochDay()) {
+        if (todayEpochDayFlow.value != currentEpochDay) {
+            todayEpochDayFlow.value = currentEpochDay
+            viewModelScope.launch {
+                repository.ensureInitialized(currentEpochDay)
+            }
+        }
+    }
 
     fun selectEnergy(energy: EnergyLevel?) {
         selectedEnergy.value = energy
     }
 
     fun completeTask(task: ReclaimTask) {
+        val today = todayEpochDayFlow.value
         viewModelScope.launch {
-            val awarded = repository.completeTask(task.id, todayEpochDay)
+            val awarded = repository.completeTask(task.id, today)
             val msg = if (awarded) {
                 "Kept! +${task.gpReward} GP & XP"
             } else {
@@ -142,8 +157,9 @@ class ReclaimViewModel(
     }
 
     fun moveTaskToTomorrow(taskId: String) {
+        val today = todayEpochDayFlow.value
         viewModelScope.launch {
-            repository.moveTaskToTomorrow(taskId, todayEpochDay)
+            repository.moveTaskToTomorrow(taskId, today)
             _feedback.tryEmit(ReclaimFeedback(message = "Moved to tomorrow — no penalty."))
         }
     }
@@ -158,30 +174,54 @@ class ReclaimViewModel(
         energy: EnergyLevel,
     ) {
         if (title.isBlank()) return
+        val today = todayEpochDayFlow.value
         viewModelScope.launch {
-            repository.addTask(goalId, title, why, gpReward, metricDelta, durationMin, energy, todayEpochDay)
+            repository.addTask(goalId, title, why, gpReward, metricDelta, durationMin, energy, today)
             _feedback.tryEmit(ReclaimFeedback(message = "Task linked to goal (+$gpReward GP)."))
         }
     }
 
     fun applyPlan(plan: GeneratedPlan, addTasksToToday: Boolean) {
+        val today = todayEpochDayFlow.value
         viewModelScope.launch {
-            repository.applyPlan(plan, addTasksToToday, todayEpochDay)
+            repository.applyPlan(plan, addTasksToToday, today)
             _feedback.tryEmit(ReclaimFeedback(message = "Plan launched! +15 XP"))
         }
     }
 
     fun logGoalMetric(goalId: String, newValue: Double) {
+        val today = todayEpochDayFlow.value
         viewModelScope.launch {
-            val awarded = repository.logGoalMetric(goalId, newValue, todayEpochDay)
+            val awarded = repository.logGoalMetric(goalId, newValue, today)
             val msg = if (awarded) "Metric saved (+10 GP & XP)" else "Metric updated (daily XP already logged)"
             _feedback.tryEmit(ReclaimFeedback(message = msg))
         }
     }
 
-    fun saveMirror(answer: MirrorAnswer, note: String) {
+    fun syncWeightFromTracker(weightKg: Double) {
         viewModelScope.launch {
-            val awarded = repository.saveMirror(todayEpochDay, answer, note)
+            repository.syncHealthWeightFromTracker(weightKg)
+        }
+    }
+
+    fun togglePauseGoal(goalId: String) {
+        viewModelScope.launch {
+            repository.togglePauseGoal(goalId)
+            _feedback.tryEmit(ReclaimFeedback(message = "Goal status updated — history preserved."))
+        }
+    }
+
+    fun deleteGoal(goalId: String) {
+        viewModelScope.launch {
+            repository.deleteGoal(goalId)
+            _feedback.tryEmit(ReclaimFeedback(message = "Goal removed — earned XP remains safe."))
+        }
+    }
+
+    fun saveMirror(answer: MirrorAnswer, note: String) {
+        val today = todayEpochDayFlow.value
+        viewModelScope.launch {
+            val awarded = repository.saveMirror(today, answer, note)
             _feedback.tryEmit(
                 ReclaimFeedback(if (awarded) "Mirror saved (+15 XP)" else "Mirror reflection updated"),
             )
@@ -189,15 +229,17 @@ class ReclaimViewModel(
     }
 
     fun resolveComeback(reason: String, anchorTaskId: String?) {
+        val today = todayEpochDayFlow.value
         viewModelScope.launch {
-            repository.resolveComeback(reason, anchorTaskId, todayEpochDay)
+            repository.resolveComeback(reason, anchorTaskId, today)
             _feedback.tryEmit(ReclaimFeedback("Welcome back — start with 1 gentle step (+10 XP)."))
         }
     }
 
     fun simulateAbsence() {
+        val today = todayEpochDayFlow.value
         viewModelScope.launch {
-            repository.simulateAbsence(daysAway = 3L, todayEpochDay = todayEpochDay)
+            repository.simulateAbsence(daysAway = 3L, todayEpochDay = today)
         }
     }
 

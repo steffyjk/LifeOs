@@ -69,6 +69,16 @@ class ProfileModelsTest {
     }
 
     @Test
+    fun weightGainGoalIsAcceptedWhenDifferentFromStart() {
+        val gainDraft = ProfileDraft.from(sampleProfile()).copy(
+            startingWeightKg = "58",
+            currentWeightKg = "59",
+            goalWeightKg = "66",
+        )
+        assertTrue(ProfileValidation.validate(gainDraft).isEmpty())
+    }
+
+    @Test
     fun dateParserRejectsMalformedAndImpossibleDates() {
         assertNull(ProfileDates.parseEpochDay("2027-2-09"))
         assertNull(ProfileDates.parseEpochDay("2027-02-29"))

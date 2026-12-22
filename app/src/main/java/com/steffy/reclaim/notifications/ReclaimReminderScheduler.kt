@@ -145,7 +145,7 @@ object ReclaimReminderScheduler {
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(com.steffy.reclaim.R.drawable.ic_reclaim_notification)
             .setContentTitle(copy.title)
             .setContentText(copy.body)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

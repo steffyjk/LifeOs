@@ -4,6 +4,7 @@
 
     <application
         android:name=".ReclaimApplication"
+        android:allowBackup="false"
         android:label="RECLAIM"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity

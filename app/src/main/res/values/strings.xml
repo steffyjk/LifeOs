@@ -82,7 +82,7 @@
     <string name="validation_age">Enter an age from 13 to 120.</string>
     <string name="validation_height">Enter a height from 50 to 275 cm.</string>
     <string name="validation_weight">Enter a weight greater than 0 and no more than 500 kg.</string>
-    <string name="validation_goal_below_start">Choose a goal below your starting weight.</string>
+    <string name="validation_goal_below_start">Choose a goal different from your starting weight.</string>
     <string name="validation_goal_date">Enter a valid date in YYYY-MM-DD format.</string>
     <string name="profile_summary">%1$d years · %2$d cm</string>
     <string name="goal_date_summary">Goal date: %1$s</string>
@@ -98,7 +98,7 @@
     <string name="weight_summary_section">CURRENT SUMMARY</string>
     <string name="weight_change_from_start">CHANGE FROM START</string>
     <string name="open_weight_tracking">Track weight</string>
-    <string name="back_to_progress">Back to Progress</string>
+    <string name="back_to_progress">Back to Goals</string>
     <string name="weight_chart_logged_entries">%1$d logged weight entries</string>
     <string name="weight_chart_limited_data">%1$d logged weight entries</string>
     <string name="weight_chart_empty">Log at least two weights to see a trend.</string>

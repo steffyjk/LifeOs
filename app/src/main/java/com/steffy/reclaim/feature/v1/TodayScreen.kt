@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -37,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,9 +47,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.steffy.reclaim.core.ui.EmptyStateCard
 import com.steffy.reclaim.core.ui.PillarPill
 import com.steffy.reclaim.core.ui.ProgressRing
 import com.steffy.reclaim.domain.EnergyLevel
@@ -55,6 +63,8 @@ import com.steffy.reclaim.domain.MirrorAnswer
 import com.steffy.reclaim.domain.ReclaimTask
 import com.steffy.reclaim.domain.TaskStatus
 import com.steffy.reclaim.reclaim.ReclaimUiState
+import com.steffy.reclaim.ui.theme.ReclaimRadius
+import com.steffy.reclaim.ui.theme.ReclaimSpace
 import com.steffy.reclaim.ui.theme.pillarColor
 
 @Composable
@@ -95,25 +105,25 @@ fun TodayScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(ReclaimSpace.lg),
+        verticalArrangement = Arrangement.spacedBy(ReclaimSpace.md),
     ) {
-        // Header + Standing Ring Card
+        // Standing Ring Hero Card
         item {
             Card(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(ReclaimRadius.hero),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.xl),
+                    verticalArrangement = Arrangement.spacedBy(ReclaimSpace.md),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReclaimSpace.xs)) {
                             Text(
                                 text = "DAY ${state.meta.daysShownUp} · ${state.insights.rank.title.uppercase()}",
                                 style = MaterialTheme.typography.labelSmall,
@@ -137,8 +147,9 @@ fun TodayScreen(
                             progress = progress,
                             color = if (progress >= 1f) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                             centerText = "${(progress * 100).toInt()}%",
-                            size = 72.dp,
+                            size = 74.dp,
                             strokeWidth = 7.dp,
+                            accessibilityLabel = "Today completion ${(progress * 100).toInt()} percent",
                         )
                     }
                     Row(
@@ -157,12 +168,14 @@ fun TodayScreen(
         if (state.insights.absenceDays >= 2) {
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth().clickable { showComeback = true },
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { showComeback = true },
+                    shape = RoundedCornerShape(ReclaimRadius.card),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.lg),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -184,7 +197,7 @@ fun TodayScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Button(onClick = { showComeback = true }) {
+                        Button(onClick = { showComeback = true }, shape = RoundedCornerShape(ReclaimRadius.button)) {
                             Text("Check in")
                         }
                     }
@@ -196,10 +209,10 @@ fun TodayScreen(
         item {
             val cap = state.insights.capacity
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(ReclaimRadius.card),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.lg), verticalArrangement = Arrangement.spacedBy(ReclaimSpace.xs)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
                             text = "Daily capacity (${state.meta.bufferPercent}% buffer)",
@@ -215,7 +228,7 @@ fun TodayScreen(
                     }
                     LinearProgressIndicator(
                         progress = { cap.loadFraction },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(ReclaimRadius.pill)),
                         color = if (cap.overloaded) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         strokeCap = StrokeCap.Round,
@@ -231,7 +244,7 @@ fun TodayScreen(
 
         // Energy filter + Add Task / Zero-day row
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ReclaimSpace.sm)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -243,13 +256,14 @@ fun TodayScreen(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(ReclaimSpace.sm), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { onToggleZeroDay(!state.meta.zeroDayActive) }) {
                             Text(if (state.meta.zeroDayActive) "Show all" else "Zero day?")
                         }
                         if (state.goals.isNotEmpty()) {
                             OutlinedButton(
                                 onClick = { showAddTask = true },
+                                shape = RoundedCornerShape(ReclaimRadius.button),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             ) {
                                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -261,7 +275,7 @@ fun TodayScreen(
                 if (!state.meta.zeroDayActive) {
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(ReclaimSpace.sm),
                     ) {
                         FilterChip(
                             selected = state.selectedEnergy == null,
@@ -283,23 +297,12 @@ fun TodayScreen(
         // Tasks List
         if (visibleTasks.isEmpty()) {
             item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text("No tasks in this view.", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text(
-                            "Clear the energy filter or add a small step linked to a goal.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                EmptyStateCard(
+                    title = "No tasks in this view",
+                    subtitle = "Clear the energy filter or add a small step linked to one of your goals.",
+                    actionLabel = if (state.selectedEnergy != null) "Show All Tasks" else null,
+                    onAction = if (state.selectedEnergy != null) ({ onSelectEnergy(null) }) else null,
+                )
             }
         } else {
             items(visibleTasks, key = { it.id }) { task ->
@@ -322,12 +325,14 @@ fun TodayScreen(
         item {
             val mirror = state.todayMirror
             Card(
-                modifier = Modifier.fillMaxWidth().clickable { showMirror = true },
-                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { showMirror = true },
+                shape = RoundedCornerShape(ReclaimRadius.card),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.lg),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -339,8 +344,11 @@ fun TodayScreen(
                             color = if (mirror != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                         )
                         Text(
-                            text = if (mirror != null) "Today: ${mirror.answer.label}${if (mirror.note.isNotBlank()) " — ${mirror.note}" else ""}"
-                            else state.meta.mentorTone.mirrorPrompt(),
+                            text = if (mirror != null) {
+                                "Today: ${mirror.answer.label}${if (mirror.note.isNotBlank()) " — ${mirror.note}" else ""}"
+                            } else {
+                                state.meta.mentorTone.mirrorPrompt()
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                         )
@@ -351,7 +359,7 @@ fun TodayScreen(
                 }
             }
         }
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(ReclaimSpace.lg)) }
     }
 
     if (showAddTask && state.goals.isNotEmpty()) {
@@ -417,23 +425,32 @@ private fun ConnectedTaskCard(
     val accent = goal?.let { pillarColor(it.pillar) } ?: MaterialTheme.colorScheme.primary
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(ReclaimRadius.card),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.lg), verticalArrangement = Arrangement.spacedBy(ReclaimSpace.sm)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(ReclaimSpace.md)) {
                 Box(
                     modifier = Modifier
-                        .padding(top = 2.dp)
-                        .size(26.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (isDone) accent else MaterialTheme.colorScheme.surface)
-                        .border(2.dp, accent, CircleShape)
-                        .clickable { onToggleDone() },
+                        .clickable(role = Role.Checkbox) { onToggleDone() }
+                        .semantics {
+                            contentDescription = if (isDone) "Undo ${task.title}" else "Complete ${task.title}"
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (isDone) {
-                        Icon(Icons.Filled.Check, contentDescription = "Completed", tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(if (isDone) accent else MaterialTheme.colorScheme.surface)
+                            .border(2.dp, accent, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isDone) {
+                            Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.background, modifier = Modifier.size(16.dp))
+                        }
                     }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -450,12 +467,12 @@ private fun ConnectedTaskCard(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (isDone) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 8.dp),
+                            modifier = Modifier.padding(start = ReclaimSpace.sm),
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(ReclaimSpace.sm), verticalAlignment = Alignment.CenterVertically) {
                         if (goal != null) {
-                            PillarPill(goal.pillar, modifier = Modifier.clickable { onOpenGoal() })
+                            PillarPill(goal.pillar, modifier = Modifier.clickable(role = Role.Button) { onOpenGoal() })
                         }
                         if (task.metricDelta > 0.0 && goal != null) {
                             Text(
@@ -473,21 +490,15 @@ private fun ConnectedTaskCard(
                 }
             }
             if (!isDone) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 38.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = if (isMissed) "Logged honestly (0 lost)" else task.why,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (isMissed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = if (isMissed) "Logged honestly (0 lost)" else task.why,
+                    modifier = Modifier.padding(start = 52.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isMissed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (!isMissed) {
                     Row(
-                        modifier = Modifier.padding(start = 30.dp),
+                        modifier = Modifier.padding(start = 44.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         TextButton(onClick = onShrink, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
@@ -515,15 +526,20 @@ fun AddTaskDialog(
 ) {
     var selectedGoalId by remember { mutableStateOf(initialGoalId) }
     var title by remember { mutableStateOf("") }
-    var gp by remember { mutableStateOf(20) }
-    var duration by remember { mutableStateOf(20) }
+    var gp by remember { mutableIntStateOf(20) }
+    var duration by remember { mutableIntStateOf(20) }
     var deltaText by remember { mutableStateOf("1") }
+    val deltaParsed = deltaText.trim().toDoubleOrNull()
+    val deltaValid = deltaText.isBlank() || (deltaParsed != null && deltaParsed >= 0.0)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Connected Task") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -538,6 +554,16 @@ fun AddTaskDialog(
                             selected = selectedGoalId == g.id,
                             onClick = { selectedGoalId = g.id },
                             label = { Text("${g.pillar.label}: ${g.title.take(14)}") },
+                        )
+                    }
+                }
+                Text("Duration", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(10, 15, 25, 45).forEach { mins ->
+                        FilterChip(
+                            selected = duration == mins,
+                            onClick = { duration = mins },
+                            label = { Text("${mins}m") },
                         )
                     }
                 }
@@ -556,6 +582,9 @@ fun AddTaskDialog(
                     onValueChange = { deltaText = it },
                     label = { Text("Metric step on complete (0 = GP only)") },
                     singleLine = true,
+                    isError = !deltaValid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    supportingText = if (!deltaValid) ({ Text("Enter 0 or a positive number.") }) else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -563,7 +592,7 @@ fun AddTaskDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val delta = deltaText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+                    val delta = deltaParsed?.coerceAtLeast(0.0) ?: 0.0
                     val energy = when {
                         duration <= 15 -> EnergyLevel.LOW
                         duration <= 30 -> EnergyLevel.STEADY
@@ -571,7 +600,7 @@ fun AddTaskDialog(
                     }
                     onConfirm(selectedGoalId, title, "", gp, delta, duration, energy)
                 },
-                enabled = title.isNotBlank(),
+                enabled = title.isNotBlank() && deltaValid,
             ) {
                 Text("Link Task")
             }
@@ -597,7 +626,10 @@ private fun EveningMirrorDialog(
         onDismissRequest = onDismiss,
         title = { Text("Evening Mirror") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(prompt, style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MirrorAnswer.entries.forEach { opt ->
@@ -643,7 +675,10 @@ private fun ComebackDialog(
         onDismissRequest = onDismiss,
         title = { Text("Where have you been? (${daysAway}d)") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(message, style = MaterialTheme.typography.bodySmall)
                 Text(
                     "Earned XP ($totalXp) stays 100% intact. Zero penalty.",

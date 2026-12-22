@@ -36,6 +36,14 @@ import com.steffy.reclaim.weight.WeightTrackingViewModelFactory
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private var reclaimViewModelRef: ReclaimViewModel? = null
+
+    override fun onResume() {
+        super.onResume()
+        reclaimViewModelRef?.refreshToday()
+        ReclaimReminderScheduler.recordAppOpened(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -57,6 +65,7 @@ class MainActivity : ComponentActivity() {
             this,
             ReclaimViewModelFactory(reclaimApplication.reclaimRepository),
         )[ReclaimViewModel::class.java]
+        reclaimViewModelRef = reclaimViewModel
 
         setContent {
             val reclaimUiState by reclaimViewModel.uiState.collectAsStateWithLifecycle()
@@ -85,6 +94,10 @@ class MainActivity : ComponentActivity() {
                         snackbarHostState.showSnackbar("Notification permission denied — enable it in Android settings.")
                     }
                 }
+            }
+
+            LaunchedEffect(weightUiState.summary.currentWeightKg) {
+                reclaimViewModel.syncWeightFromTracker(weightUiState.summary.currentWeightKg)
             }
 
             LaunchedEffect(Unit) {
@@ -141,6 +154,8 @@ class MainActivity : ComponentActivity() {
                     onAddTask = reclaimViewModel::addTask,
                     onApplyPlan = reclaimViewModel::applyPlan,
                     onLogMetric = reclaimViewModel::logGoalMetric,
+                    onTogglePauseGoal = reclaimViewModel::togglePauseGoal,
+                    onDeleteGoal = reclaimViewModel::deleteGoal,
                     onSaveMirror = reclaimViewModel::saveMirror,
                     onResolveComeback = reclaimViewModel::resolveComeback,
                     onSimulateAbsence = {

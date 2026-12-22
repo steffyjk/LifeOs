@@ -160,7 +160,11 @@ fun MeScreen(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Text("Daily budget: ${state.meta.dailyCapacityMin} min", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Daily budget: ${state.meta.dailyCapacityMin}m (${state.insights.capacity.usableMin}m usable · ${state.insights.capacity.bufferMin}m buffer)",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     Slider(
                         value = state.meta.dailyCapacityMin.toFloat(),
                         onValueChange = { onSetCapacity(it.toInt(), state.meta.bufferPercent) },

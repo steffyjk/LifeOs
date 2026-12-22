@@ -172,7 +172,7 @@ object ProfileValidation {
         if (startingWeight == null) issues[ProfileField.StartingWeightKg] = ValidationIssue.WeightRange
         if (currentWeight == null) issues[ProfileField.CurrentWeightKg] = ValidationIssue.WeightRange
         if (goalWeight == null) issues[ProfileField.GoalWeightKg] = ValidationIssue.WeightRange
-        if (startingWeight != null && goalWeight != null && goalWeight >= startingWeight) {
+        if (startingWeight != null && goalWeight != null && goalWeight == startingWeight) {
             issues[ProfileField.GoalWeightKg] = ValidationIssue.GoalBelowStartingWeight
         }
 

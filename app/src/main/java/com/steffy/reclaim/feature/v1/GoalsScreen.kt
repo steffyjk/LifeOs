@@ -16,12 +16,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -42,13 +45,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.steffy.reclaim.core.ui.EmptyStateCard
+import com.steffy.reclaim.core.ui.GoalSparkline
 import com.steffy.reclaim.core.ui.PillarPill
 import com.steffy.reclaim.core.ui.ProgressRing
+import com.steffy.reclaim.core.ui.StatusBadge
 import com.steffy.reclaim.domain.EnergyLevel
 import com.steffy.reclaim.domain.GeneratedPlan
+import com.steffy.reclaim.domain.GoalStatus
 import com.steffy.reclaim.domain.Pillar
 import com.steffy.reclaim.domain.PlanEngine
 import com.steffy.reclaim.domain.PlanInput
@@ -56,6 +65,8 @@ import com.steffy.reclaim.domain.PlanTemplateId
 import com.steffy.reclaim.domain.ReclaimTask
 import com.steffy.reclaim.domain.TaskStatus
 import com.steffy.reclaim.reclaim.ReclaimUiState
+import com.steffy.reclaim.ui.theme.ReclaimRadius
+import com.steffy.reclaim.ui.theme.ReclaimSpace
 import com.steffy.reclaim.ui.theme.pillarColor
 
 @Composable
@@ -68,6 +79,8 @@ fun GoalsScreen(
     onUndoTask: (String) -> Unit,
     onAddTask: (goalId: String, title: String, why: String, gp: Int, delta: Double, duration: Int, energy: EnergyLevel) -> Unit,
     onLogMetric: (goalId: String, newValue: Double) -> Unit,
+    onTogglePauseGoal: (String) -> Unit,
+    onDeleteGoal: (String) -> Unit,
     onOpenWeightTracker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -83,12 +96,18 @@ fun GoalsScreen(
             standing = selectedStanding,
             linkedTasks = state.tasks.filter { it.goalId == selectedStanding.goal.id },
             allGoals = state.goals,
+            weeklyTrend = state.insights.weeklyGp.map { it.gp.toFloat() },
             onBack = { onSelectGoal(null) },
             onToggleTask = { task ->
                 if (task.status == TaskStatus.DONE) onUndoTask(task.id) else onCompleteTask(task)
             },
             onAddTask = onAddTask,
             onLogMetric = { v -> onLogMetric(selectedStanding.goal.id, v) },
+            onTogglePause = { onTogglePauseGoal(selectedStanding.goal.id) },
+            onDelete = {
+                onDeleteGoal(selectedStanding.goal.id)
+                onSelectGoal(null)
+            },
             onOpenWeightTracker = onOpenWeightTracker,
             modifier = modifier,
         )
@@ -98,8 +117,8 @@ fun GoalsScreen(
         }
         LazyColumn(
             modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(ReclaimSpace.lg),
+            verticalArrangement = Arrangement.spacedBy(ReclaimSpace.md),
         ) {
             item {
                 Row(
@@ -115,7 +134,7 @@ fun GoalsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Button(onClick = { showPlanBuilder = true }) {
+                    Button(onClick = { showPlanBuilder = true }, shape = RoundedCornerShape(ReclaimRadius.button)) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text("Plan", modifier = Modifier.padding(start = 4.dp))
                     }
@@ -125,7 +144,7 @@ fun GoalsScreen(
             item {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ReclaimSpace.sm),
                 ) {
                     FilterChip(
                         selected = selectedPillar == null,
@@ -142,62 +161,79 @@ fun GoalsScreen(
                 }
             }
 
-            items(standings, key = { it.goal.id }) { st ->
-                val accent = pillarColor(st.goal.pillar)
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onSelectGoal(st.goal.id) },
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            if (standings.isEmpty()) {
+                item {
+                    EmptyStateCard(
+                        title = "No goals in ${selectedPillar?.label ?: "this view"}",
+                        subtitle = "Create a guided plan from your numbers to connect daily actions.",
+                        actionLabel = "Build a Plan",
+                        onAction = { showPlanBuilder = true },
+                    )
+                }
+            } else {
+                items(standings, key = { it.goal.id }) { st ->
+                    val accent = pillarColor(st.goal.pillar)
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) { onSelectGoal(st.goal.id) },
+                        shape = RoundedCornerShape(ReclaimRadius.hero),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     ) {
-                        ProgressRing(
-                            progress = st.progressFraction,
-                            color = accent,
-                            centerText = "${st.progressPercent}%",
-                            size = 62.dp,
-                            strokeWidth = 6.dp,
-                        )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "${st.goal.pillar.label.uppercase()} · LV ${st.goal.level}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = accent,
-                                )
-                                Text(
-                                    text = "${st.goal.gp} GP",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.secondary,
-                                )
-                            }
-                            Text(st.goal.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(
-                                    text = "${st.goal.formatValue(st.goal.currentValue)} / ${st.goal.formatValue(st.goal.targetValue)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = "${st.status.label} · ${st.daysLeft}d",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.lg),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(ReclaimSpace.md),
+                        ) {
+                            ProgressRing(
+                                progress = st.progressFraction,
+                                color = accent,
+                                centerText = "${st.progressPercent}%",
+                                size = 62.dp,
+                                strokeWidth = 6.dp,
+                                accessibilityLabel = "${st.goal.title} ${st.progressPercent} percent",
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "${st.goal.pillar.label.uppercase()} · LV ${st.goal.level}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = accent,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        StatusBadge(st.status)
+                                        Text(
+                                            text = "${st.goal.gp} GP",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.secondary,
+                                        )
+                                    }
+                                }
+                                Text(st.goal.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(
+                                        text = "${st.goal.formatValue(st.goal.currentValue)} / ${st.goal.formatValue(st.goal.targetValue)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        text = "${st.completedTaskCount}/${st.linkedTaskCount} tasks · ${st.daysLeft}d",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-            item { Spacer(Modifier.height(16.dp)) }
+            item { Spacer(Modifier.height(ReclaimSpace.lg)) }
         }
     }
 
@@ -218,22 +254,29 @@ private fun GoalDetailView(
     standing: com.steffy.reclaim.domain.GoalStanding,
     linkedTasks: List<ReclaimTask>,
     allGoals: List<com.steffy.reclaim.domain.Goal>,
+    weeklyTrend: List<Float>,
     onBack: () -> Unit,
     onToggleTask: (ReclaimTask) -> Unit,
     onAddTask: (goalId: String, title: String, why: String, gp: Int, delta: Double, duration: Int, energy: EnergyLevel) -> Unit,
     onLogMetric: (Double) -> Unit,
+    onTogglePause: () -> Unit,
+    onDelete: () -> Unit,
     onOpenWeightTracker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val g = standing.goal
     val accent = pillarColor(g.pillar)
     var metricText by remember(g.id, g.currentValue) { mutableStateOf(g.currentValue.toString()) }
+    val metricParsed = metricText.trim().toDoubleOrNull()
+    val metricValid = metricParsed != null && metricParsed.isFinite() &&
+        if (g.unit == "kg") metricParsed in 1.0..500.0 else metricParsed >= 0.0
     var showAddTask by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(ReclaimSpace.lg),
+        verticalArrangement = Arrangement.spacedBy(ReclaimSpace.md),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -242,25 +285,27 @@ private fun GoalDetailView(
                 }
                 Text("Goals", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
+                StatusBadge(standing.status)
+                Spacer(Modifier.size(6.dp))
                 PillarPill(g.pillar)
             }
         }
         item {
             Card(
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(ReclaimRadius.hero),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.xl),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ReclaimSpace.lg),
                 ) {
                     ProgressRing(standing.progressFraction, accent, "${standing.progressPercent}%", size = 76.dp)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(g.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                         Text(g.why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            "${g.gp} / ${g.targetGp} GP · ${standing.daysLeft}d left · ${standing.status.label}",
+                            "${g.gp} / ${g.targetGp} GP · ${standing.daysLeft}d left",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = accent,
@@ -271,10 +316,29 @@ private fun GoalDetailView(
         }
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(ReclaimRadius.card),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.lg), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            "7-DAY MOMENTUM TREND",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text("${g.gp} GP", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = accent)
+                    }
+                    GoalSparkline(values = weeklyTrend, color = accent)
+                }
+            }
+        }
+        item {
+            Card(
+                shape = RoundedCornerShape(ReclaimRadius.card),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.lg), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         "LOG REAL METRIC (${g.unit.uppercase()})",
                         style = MaterialTheme.typography.labelMedium,
@@ -286,18 +350,44 @@ private fun GoalDetailView(
                             value = metricText,
                             onValueChange = { metricText = it },
                             singleLine = true,
+                            isError = !metricValid,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             label = { Text("Current (${g.unit})") },
+                            supportingText = if (!metricValid) ({ Text("Enter a valid number.") }) else null,
                             modifier = Modifier.weight(1f),
                         )
                         Button(
-                            onClick = { metricText.toDoubleOrNull()?.let(onLogMetric) },
+                            onClick = { metricParsed?.let(onLogMetric) },
+                            enabled = metricValid,
+                            shape = RoundedCornerShape(ReclaimRadius.button),
                         ) {
                             Text("Save")
                         }
                     }
                     if (g.pillar == Pillar.HEALTH) {
-                        OutlinedButton(onClick = onOpenWeightTracker, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = onOpenWeightTracker,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(ReclaimRadius.button),
+                        ) {
                             Text("Open Full Weight History & Chart")
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onTogglePause,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(ReclaimRadius.button),
+                        ) {
+                            Text(if (g.status == GoalStatus.PAUSED) "Resume" else "Pause")
+                        }
+                        OutlinedButton(
+                            onClick = { showDeleteConfirm = true },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(ReclaimRadius.button),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        ) {
+                            Text("Delete")
                         }
                     }
                 }
@@ -323,12 +413,14 @@ private fun GoalDetailView(
         items(linkedTasks, key = { it.id }) { task ->
             val isDone = task.status == TaskStatus.DONE
             Card(
-                modifier = Modifier.fillMaxWidth().clickable { onToggleTask(task) },
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Checkbox) { onToggleTask(task) },
+                shape = RoundedCornerShape(ReclaimRadius.card),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(ReclaimSpace.lg),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -368,6 +460,28 @@ private fun GoalDetailView(
             },
         )
     }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Delete this goal?") },
+            text = { Text("This removes \"${g.title}\" and its linked tasks. Earned XP in your ledger remains untouched.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -384,13 +498,17 @@ private fun PlanBuilderDialog(
     var dailyMinutes by remember { mutableIntStateOf(25) }
     var addToday by remember { mutableStateOf(true) }
 
-    val preview = remember(template, title, curText, tgtText, weeks, dailyMinutes, todayEpochDay) {
+    val curVal = curText.trim().toDoubleOrNull()
+    val tgtVal = tgtText.trim().toDoubleOrNull()
+    val inputsValid = title.isNotBlank() && curVal != null && tgtVal != null && curVal >= 0.0 && tgtVal > 0.0
+
+    val preview = remember(template, title, curVal, tgtVal, weeks, dailyMinutes, todayEpochDay) {
         PlanEngine.preview(
             PlanInput(
                 templateId = template,
                 title = title,
-                currentValue = curText.toDoubleOrNull() ?: 78.0,
-                targetValue = tgtText.toDoubleOrNull() ?: 70.0,
+                currentValue = curVal ?: 78.0,
+                targetValue = tgtVal ?: 70.0,
                 weeks = weeks,
                 dailyMinutes = dailyMinutes,
             ),
@@ -402,7 +520,10 @@ private fun PlanBuilderDialog(
         onDismissRequest = onDismiss,
         title = { Text("Build Plan From Your Inputs") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PlanTemplateId.entries.forEach { tpl ->
                         FilterChip(
@@ -428,6 +549,7 @@ private fun PlanBuilderDialog(
                     onValueChange = { title = it },
                     label = { Text("Goal title") },
                     singleLine = true,
+                    isError = title.isBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -436,6 +558,8 @@ private fun PlanBuilderDialog(
                         onValueChange = { curText = it },
                         label = { Text("Now (${template.unit})") },
                         singleLine = true,
+                        isError = curVal == null || curVal < 0.0,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
@@ -443,6 +567,8 @@ private fun PlanBuilderDialog(
                         onValueChange = { tgtText = it },
                         label = { Text("Target (${template.unit})") },
                         singleLine = true,
+                        isError = tgtVal == null || tgtVal <= 0.0,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -470,7 +596,10 @@ private fun PlanBuilderDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onApprove(preview, addToday) }) {
+            Button(
+                onClick = { onApprove(preview, addToday) },
+                enabled = inputsValid,
+            ) {
                 Text("Launch Plan")
             }
         },

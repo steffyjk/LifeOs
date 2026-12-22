@@ -126,10 +126,26 @@ class ReclaimV1MigrationAndRepoTest {
             assertEquals(xpAfterComplete + 10, repo.observeXpEvents().first().sumOf { it.points })
             assertTrue(repo.observeMeta().first()!!.zeroDayActive)
 
-            // Export JSON is non-empty valid JSON
+            // Export JSON is non-empty valid JSON including mirrorEntries & meta
             val json = repo.exportAsJson()
             assertTrue(json.contains("\"schemaVersion\": 3"))
             assertTrue(json.contains("goal_life_1"))
+            assertTrue(json.contains("mirrorEntries"))
+            assertTrue(json.contains("weightEntries"))
+
+            // Bidirectional weight sync: Health goal <-> Weight tracker
+            repo.logGoalMetric("goal_health_1", 75.4, today)
+            assertEquals(75.4, db.weightDao().loadLatest()!!.weightKg, 0.001)
+            repo.syncHealthWeightFromTracker(74.8)
+            assertEquals(74.8, repo.observeGoals().first().first { it.id == "goal_health_1" }.currentValue, 0.001)
+
+            // Pause & Delete Goal preserves XP
+            val xpBeforeDelete = repo.observeXpEvents().first().sumOf { it.points }
+            repo.togglePauseGoal("goal_rel_1")
+            assertEquals("PAUSED", repo.observeGoals().first().first { it.id == "goal_rel_1" }.status.name)
+            repo.deleteGoal("goal_rel_1")
+            assertTrue(repo.observeGoals().first().none { it.id == "goal_rel_1" })
+            assertEquals(xpBeforeDelete, repo.observeXpEvents().first().sumOf { it.points })
         } finally {
             db.close()
         }

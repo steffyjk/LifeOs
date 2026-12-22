@@ -51,6 +51,8 @@ fun ReclaimNavGraph(
     onAddTask: (goalId: String, title: String, why: String, gp: Int, delta: Double, duration: Int, energy: EnergyLevel) -> Unit,
     onApplyPlan: (GeneratedPlan, Boolean) -> Unit,
     onLogMetric: (goalId: String, newValue: Double) -> Unit,
+    onTogglePauseGoal: (String) -> Unit,
+    onDeleteGoal: (String) -> Unit,
     onSaveMirror: (MirrorAnswer, String) -> Unit,
     onResolveComeback: (reason: String, anchorTaskId: String?) -> Unit,
     onSimulateAbsence: () -> Unit,
@@ -160,6 +162,8 @@ fun ReclaimNavGraph(
                     onUndoTask = onUndoTask,
                     onAddTask = onAddTask,
                     onLogMetric = onLogMetric,
+                    onTogglePauseGoal = onTogglePauseGoal,
+                    onDeleteGoal = onDeleteGoal,
                     onOpenWeightTracker = onOpenWeightTracking,
                 )
                 Screen.Insights.name -> InsightsScreen(state = reclaimUiState)
