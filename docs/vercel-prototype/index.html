@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="RECLAIM — Offline-first personal execution & accountability prototype connecting Life, Health, Relationships, and Money goals to daily promises." />
   <meta name="theme-color" content="#F3F6F4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="RECLAIM" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%233F6656'/%3E%3Cpath d='M122 62A42 42 0 1 0 125 112' fill='none' stroke='%23A9D2BA' stroke-width='12' stroke-linecap='round'/%3E%3Cpath d='M65 90l17 17 42-45' fill='none' stroke='%23F5F8F5' stroke-width='13' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233F6656'/%3E%3Cpath d='M44 22A15 15 0 1 0 45 40' fill='none' stroke='%23A9D2BA' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M23 32l6 6 15-16' fill='none' stroke='%23F5F8F5' stroke-width='4.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>RECLAIM v1 — Offline-First Connected Goals & Daily Execution</title>
   <style>
@@ -701,7 +705,7 @@
 (function() {
   'use strict';
 
-  const STORAGE_KEY = 'reclaim_v1_state';
+  const STORAGE_KEY = 'reclaim_v1_daylight_state';
 
   const CATEGORIES = [
     { id: 'life',          name: 'Life',          color: '#6CD4C5' },
@@ -797,10 +801,12 @@
 
   function createSeedState() {
     return {
-      version: 1,
+      version: 2,
       theme: 'daylight',
       activeTab: 'today',
       tone: 'balanced',
+      remindersEnabled: true,
+      hideLockScreenText: true,
       energyFilter: 'all',
       selectedCategory: 'all',
       dailyCapacityMin: 120,
@@ -1038,7 +1044,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const p = JSON.parse(raw);
-        const validCore = p && typeof p === 'object' && p.version === 1
+        const validCore = p && typeof p === 'object' && p.version === 2
           && Array.isArray(p.goals) && Array.isArray(p.tasks) && Array.isArray(p.xpEvents)
           && Array.isArray(p.weeklyGp) && p.weeklyGp.length === 7
           && p.weeklyGp.every(v => typeof v === 'number' && Number.isFinite(v))
@@ -2101,10 +2107,32 @@
         </label>
       </section>
 
+      <section class="p-card col-gap">
+        <div class="p-label">Appearance</div>
+        <div class="grid-3">
+          ${['obsidian', 'sage', 'daylight'].map(m => `
+            <button type="button" onclick="window.__RECLAIM__.setTheme('${m}')" style="font-size:12px;font-weight:700;padding:8px;border-radius:10px;${state.theme === m ? 'background:var(--p-accent);color:var(--p-accent-text);' : 'background:var(--p-surface-2);color:var(--p-muted);'}">${m.charAt(0).toUpperCase() + m.slice(1)}</button>
+          `).join('')}
+        </div>
+      </section>
+
       <section class="p-card col-gap" style="font-size:12px;">
-        <div class="p-label">Local Reminder Preview</div>
-        <div class="row-between"><span>Morning check-in</span><strong style="color:var(--p-ok);">8:00 AM (Local)</strong></div>
-        <div class="row-between"><span>Evening Mirror</span><strong style="color:var(--p-ok);">9:30 PM (Local)</strong></div>
+        <div class="p-label">Local Reminders (Offline)</div>
+        <div class="row-between">
+          <div>
+            <div style="font-weight:700;">Daily Check-Ins</div>
+            <div style="color:var(--p-muted);">8:00 AM · 9:30 PM Mirror · 48h comeback nudge</div>
+          </div>
+          <button type="button" role="switch" aria-checked="${state.remindersEnabled !== false}" onclick="window.__RECLAIM__.toggleReminders()" style="font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;${state.remindersEnabled !== false ? 'background:var(--p-accent);color:var(--p-accent-text);' : 'background:var(--p-surface-2);color:var(--p-muted);'}">${state.remindersEnabled !== false ? 'On' : 'Off'}</button>
+        </div>
+        <div class="row-between">
+          <div>
+            <div style="font-weight:700;">Hide text on lock screen</div>
+            <div style="color:var(--p-muted);">Shows neutral alert title for privacy</div>
+          </div>
+          <button type="button" role="switch" aria-checked="${state.hideLockScreenText !== false}" onclick="window.__RECLAIM__.toggleHideLock()" style="font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;${state.hideLockScreenText !== false ? 'background:var(--p-accent);color:var(--p-accent-text);' : 'background:var(--p-surface-2);color:var(--p-muted);'}">${state.hideLockScreenText !== false ? 'On' : 'Off'}</button>
+        </div>
+        <button type="button" onclick="window.__RECLAIM__.sendTestNotification()" class="p-btn-subtle" style="padding:9px;font-size:12px;">Send Test Notification</button>
       </section>
 
       <div class="grid-2">
@@ -2654,6 +2682,27 @@
     goTab(tab) { state.activeTab = tab; overlay = null; render(); },
     setTheme(t) { if (['obsidian', 'sage', 'daylight'].includes(t)) { state.theme = t; render(); } },
     setTone(t) { if (TONES[t]) { state.tone = t; render(); } },
+    toggleReminders() {
+      state.remindersEnabled = state.remindersEnabled === false;
+      showToast(state.remindersEnabled ? 'Daily reminders enabled.' : 'Daily reminders paused.');
+      render();
+    },
+    toggleHideLock() {
+      state.hideLockScreenText = state.hideLockScreenText === false;
+      showToast(state.hideLockScreenText ? 'Lock screen privacy ON.' : 'Lock screen details ON.');
+      render();
+    },
+    sendTestNotification() {
+      const priv = state.hideLockScreenText !== false;
+      const msg = priv
+        ? 'RECLAIM: Your morning check-in is ready.'
+        : (state.tone === 'firm'
+          ? 'Wake up & execute: Move your numbers forward today.'
+          : state.tone === 'calm'
+          ? 'Good morning: Pick one small promise you can keep today.'
+          : "Start strong: Today's promises are linked and waiting.");
+      showToast(msg);
+    },
     setEnergy(e) { if (['all', 'low', 'steady', 'deep'].includes(e)) { state.energyFilter = e; render(); } },
     setCategory(c) { state.selectedCategory = c; render(); },
     setCapacity(v) { state.dailyCapacityMin = clamp(Number(v) || 120, 45, 240); render(); },
