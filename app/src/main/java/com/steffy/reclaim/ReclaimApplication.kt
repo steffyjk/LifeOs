@@ -4,6 +4,8 @@ import android.app.Application
 import com.steffy.reclaim.data.profile.ProfileRepository
 import com.steffy.reclaim.data.profile.RoomProfileRepository
 import com.steffy.reclaim.data.profile.WeightRepository
+import com.steffy.reclaim.data.reclaim.ReclaimRepository
+import com.steffy.reclaim.data.reclaim.RoomReclaimRepository
 import com.steffy.reclaim.database.ReclaimDatabase
 
 class ReclaimApplication : Application() {
@@ -11,11 +13,15 @@ class ReclaimApplication : Application() {
         private set
     lateinit var weightRepository: WeightRepository
         private set
+    lateinit var reclaimRepository: ReclaimRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
-        val repository = RoomProfileRepository(ReclaimDatabase.getInstance(this))
-        profileRepository = repository
-        weightRepository = repository
+        val database = ReclaimDatabase.getInstance(this)
+        val profileRepo = RoomProfileRepository(database)
+        profileRepository = profileRepo
+        weightRepository = profileRepo
+        reclaimRepository = RoomReclaimRepository(database)
     }
 }

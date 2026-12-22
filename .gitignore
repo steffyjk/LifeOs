@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Android & local Gradle files
+local.properties
+build/
+app/build/
+.gradle/
+*.apk
+*.aab
+*.keystore

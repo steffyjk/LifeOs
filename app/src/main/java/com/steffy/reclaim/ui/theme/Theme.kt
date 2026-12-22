@@ -1,28 +1,29 @@
 package com.steffy.reclaim.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.steffy.reclaim.domain.ThemeMode
 
 private val LightColors = lightColorScheme(
-    primary = ReclaimGreen,
-    onPrimary = ReclaimLightSurface,
-    secondary = ReclaimSage,
-    onSecondary = ReclaimLightSurface,
-    tertiary = ReclaimLightCompletion,
-    onTertiary = ReclaimLightOnCompletion,
-    secondaryContainer = ReclaimLightPlanSurface,
-    onSecondaryContainer = ReclaimLightPlanContent,
-    background = ReclaimLightBackground,
-    surface = ReclaimLightSurface,
-    surfaceVariant = ReclaimLightSurfaceVariant,
-    onSurfaceVariant = ReclaimLightOnSurfaceVariant,
-    outlineVariant = ReclaimLightOutline,
+    primary = DaylightPrimary,
+    onPrimary = DaylightSurface,
+    secondary = DaylightSecondary,
+    onSecondary = DaylightSurface,
+    tertiary = DaylightTertiary,
+    onTertiary = DaylightSurface,
+    secondaryContainer = DaylightHeroContainer,
+    onSecondaryContainer = DaylightOnSurface,
+    background = DaylightBackground,
+    surface = DaylightSurface,
+    onSurface = DaylightOnSurface,
+    surfaceVariant = DaylightSurfaceVariant,
+    onSurfaceVariant = DaylightOnSurfaceVariant,
+    outlineVariant = DaylightOutline,
 )
 
-private val DarkColors = darkColorScheme(
+private val SageDarkColors = darkColorScheme(
     primary = ReclaimLightGreen,
     onPrimary = ReclaimDarkBackground,
     secondary = ReclaimLightSage,
@@ -38,13 +39,35 @@ private val DarkColors = darkColorScheme(
     outlineVariant = ReclaimDarkOutline,
 )
 
+private val ObsidianColors = darkColorScheme(
+    primary = ObsidianPrimary,
+    onPrimary = ObsidianOnPrimary,
+    secondary = ObsidianSecondary,
+    onSecondary = ObsidianBackground,
+    tertiary = ObsidianTertiary,
+    onTertiary = ObsidianBackground,
+    secondaryContainer = ObsidianHeroContainer,
+    onSecondaryContainer = ObsidianOnSurface,
+    background = ObsidianBackground,
+    surface = ObsidianSurface,
+    onSurface = ObsidianOnSurface,
+    surfaceVariant = ObsidianSurfaceVariant,
+    onSurfaceVariant = ObsidianOnSurfaceVariant,
+    outlineVariant = ObsidianOutline,
+)
+
 @Composable
 fun ReclaimTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: ThemeMode = ThemeMode.OBSIDIAN,
     content: @Composable () -> Unit,
 ) {
+    val scheme = when (themeMode) {
+        ThemeMode.OBSIDIAN -> ObsidianColors
+        ThemeMode.SAGE -> SageDarkColors
+        ThemeMode.DAYLIGHT -> LightColors
+    }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = scheme,
         content = content,
     )
 }
