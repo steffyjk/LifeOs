@@ -1,0 +1,3109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RECLAIM v1 — Offline-First Connected Goals & Daily Execution</title>
+  <style>
+    :root {
+      --bg: #090C12;
+      --surface: #111622;
+      --surface-2: #182032;
+      --border: #243047;
+      --text: #F2F5FB;
+      --muted: #9AA7C0;
+      --accent: #72C598;
+      --accent-ink: #08150E;
+      --ok: #3DD598;
+      --warn: #F5B544;
+      --danger: #F27474;
+      --radius: 16px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; padding: 0; }
+    code { font-family: var(--font-mono); font-size: 0.92em; }
+
+    /* Scoped Phone Themes */
+    .phone-theme-obsidian {
+      --p-bg: #080B12;
+      --p-surface: #111624;
+      --p-surface-2: #192136;
+      --p-hero-a: #1B1738;
+      --p-hero-b: #0F1526;
+      --p-border: #25304A;
+      --p-text: #F4F6FB;
+      --p-muted: #98A5C2;
+      --p-accent: #8B7CFF;
+      --p-accent-strong: #6F5CF0;
+      --p-accent-soft: rgba(139, 124, 255, 0.17);
+      --p-accent-text: #FFFFFF;
+      --p-ok: #3DD598;
+      --p-ok-soft: rgba(61, 213, 152, 0.15);
+      --p-warn: #F5B544;
+      --p-warn-soft: rgba(245, 181, 68, 0.16);
+      --p-danger: #F27474;
+      --p-danger-soft: rgba(242, 116, 116, 0.16);
+      --p-nav: #0B0F1A;
+    }
+    /* Botanical Sage from D:\STEFFY\Projects\reclaim */
+    .phone-theme-sage {
+      --p-bg: #101512;
+      --p-surface: #171F1A;
+      --p-surface-2: #29332C;
+      --p-hero-a: #293A30;
+      --p-hero-b: #141C17;
+      --p-border: #415047;
+      --p-text: #EDF4EF;
+      --p-muted: #B6C3B9;
+      --p-accent: #72C598;
+      --p-accent-strong: #3F6656;
+      --p-accent-soft: rgba(114, 197, 152, 0.18);
+      --p-accent-text: #09150E;
+      --p-ok: #A9D2BA;
+      --p-ok-soft: rgba(169, 210, 186, 0.16);
+      --p-warn: #E4CA8A;
+      --p-warn-soft: rgba(228, 202, 138, 0.16);
+      --p-danger: #E08A8A;
+      --p-danger-soft: rgba(224, 138, 138, 0.16);
+      --p-nav: #121814;
+    }
+    .phone-theme-daylight {
+      --p-bg: #F5F8F5;
+      --p-surface: #FFFFFF;
+      --p-surface-2: #E9F0EA;
+      --p-hero-a: #E2EEE6;
+      --p-hero-b: #FFFFFF;
+      --p-border: #CAD5CE;
+      --p-text: #141D18;
+      --p-muted: #52635A;
+      --p-accent: #3F6656;
+      --p-accent-strong: #264436;
+      --p-accent-soft: rgba(63, 102, 86, 0.13);
+      --p-accent-text: #FFFFFF;
+      --p-ok: #12805C;
+      --p-ok-soft: rgba(18, 128, 92, 0.11);
+      --p-warn: #9E6300;
+      --p-warn-soft: rgba(228, 202, 138, 0.35);
+      --p-danger: #B83737;
+      --p-danger-soft: rgba(184, 55, 55, 0.11);
+      --p-nav: #FFFFFF;
+    }
+
+    /* Showcase Layout */
+    .shell-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .shell-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .shell-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .shell-brand { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .shell-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .shell-sub { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+    .shell-sub strong { color: var(--text); font-weight: 600; }
+    .shell-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .theme-group {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .theme-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    .theme-btn.active { background: var(--accent); color: var(--accent-ink); }
+
+    .btn-outline {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: border-color 0.15s ease;
+    }
+    .btn-outline:hover { border-color: var(--accent); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .main-grid { grid-template-columns: 400px minmax(0, 1fr); }
+    }
+
+    /* Device Frame */
+    .device-col { display: flex; flex-direction: column; align-items: center; }
+    .phone-shell {
+      background: var(--p-bg);
+      color: var(--p-text);
+      transition: background 0.2s ease, color 0.2s ease;
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    @media (min-width: 1024px) {
+      .device-frame {
+        border-radius: 40px;
+        border: 8px solid var(--border);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42);
+        height: 790px;
+      }
+    }
+    @media (max-width: 1023px) {
+      .device-frame {
+        border-radius: 26px;
+        border: 1px solid var(--border);
+        min-height: 680px;
+        height: 760px;
+      }
+    }
+
+    .status-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px 4px;
+      font-size: 11px;
+      color: var(--p-muted);
+    }
+    .status-local { display: inline-flex; align-items: center; gap: 5px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--p-ok); }
+
+    .app-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--p-border);
+      gap: 8px;
+    }
+    .app-logo-wrap { display: flex; align-items: center; gap: 9px; }
+    .app-logo-mark {
+      width: 28px; height: 28px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 12px;
+      background: var(--p-accent); color: var(--p-accent-text);
+    }
+    .app-name { font-size: 14px; font-weight: 800; letter-spacing: 0.04em; line-height: 1.1; }
+    .app-sub { font-size: 11px; color: var(--p-muted); margin-top: 1px; }
+    .hdr-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--p-accent-soft);
+      color: var(--p-accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .phone-screen {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .p-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+    .p-scroll::-webkit-scrollbar-thumb { background: var(--p-border); border-radius: 999px; }
+
+    .phone-nav {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--p-border);
+      background: var(--p-nav);
+      padding: 6px 4px;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 0;
+      border-radius: 12px;
+      color: var(--p-muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .nav-btn.active { color: var(--p-accent); }
+    .nav-icon-pill {
+      padding: 4px 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-btn.active .nav-icon-pill { background: var(--p-accent-soft); }
+
+    .phone-toast {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 72px;
+      z-index: 30;
+    }
+    .toast-box {
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--p-surface-2);
+      border: 1px solid var(--p-accent);
+      color: var(--p-text);
+      font-size: 12px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+    .toast-undo {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--p-accent-soft);
+      color: var(--p-accent);
+    }
+
+    .phone-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      background: var(--p-bg);
+    }
+    .phone-overlay.sheet-backdrop { background: rgba(0, 0, 0, 0.65); justify-content: flex-end; }
+    .hidden { display: none !important; }
+
+    /* Phone Cards & Typography */
+    .p-card {
+      background: var(--p-surface);
+      border: 1px solid var(--p-border);
+      border-radius: 18px;
+      padding: 13px;
+    }
+    .p-card-hero {
+      background: linear-gradient(145deg, var(--p-hero-a), var(--p-hero-b));
+      border: 1px solid var(--p-border);
+      border-radius: 22px;
+      padding: 15px;
+    }
+    .p-card-subtle {
+      background: var(--p-surface-2);
+      border: 1px solid var(--p-border);
+      border-radius: 14px;
+    }
+    .p-btn-accent {
+      background: var(--p-accent);
+      color: var(--p-accent-text);
+      font-weight: 700;
+      border-radius: 12px;
+      transition: background 0.15s ease;
+    }
+    .p-btn-accent:hover { background: var(--p-accent-strong); color: #FFFFFF; }
+    .p-btn-subtle {
+      background: var(--p-surface-2);
+      border: 1px solid var(--p-border);
+      color: var(--p-text);
+      font-weight: 600;
+      border-radius: 12px;
+    }
+    .p-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--p-muted);
+    }
+    .p-input {
+      width: 100%;
+      border-radius: 12px;
+      padding: 9px 12px;
+      background: var(--p-surface-2);
+      border: 1px solid var(--p-border);
+      color: var(--p-text);
+      font-size: 12px;
+      outline: none;
+    }
+    .p-input:focus { border-color: var(--p-accent); }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .line-through { text-decoration: line-through; opacity: 0.65; }
+
+    /* Flex/Grid helpers inside phone & bench */
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .col-gap { display: flex; flex-direction: column; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+
+    /* Progress Ring */
+    .ring-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ring-svg { transform: rotate(-90deg); }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    /* Companion Bench */
+    .bench-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .bench-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bench-h2 { font-size: 15px; font-weight: 700; margin: 0; }
+    .bench-p { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+    .bench-grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .bench-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .bench-grid-3 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 640px) { .bench-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .bench-tile {
+      text-align: left;
+      padding: 12px;
+      border-radius: 13px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s ease;
+    }
+    .bench-tile:hover { border-color: var(--accent); }
+    .bench-tile.warn { border-color: var(--warn); }
+    .bench-tile-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .bench-tile-desc { font-size: 12px; color: var(--muted); margin: 0; }
+
+    .bar-track { height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+    .pill-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Outer Rationale Drawer (strictly outside #phone-viewport) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .drawer-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .drawer-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drawer-body h3 { color: var(--text); font-size: 14px; margin: 4px 0 2px; }
+  </style>
+</head>
+<body>
+  <div class="shell-wrap">
+    <!-- Outer Showcase Header -->
+    <header class="shell-header">
+      <div>
+        <div class="shell-title-row">
+          <span class="shell-brand">RECLAIM</span>
+          <span class="shell-badge">v1 · Offline-First Connected Intelligence</span>
+        </div>
+        <p class="shell-sub">
+          Categories, Built-in Plans, Tasks, <strong>Goal Points (GP)</strong>, Metric Check-Ins, Insights &amp; Comeback Recovery operating as one deterministic local loop.
+        </p>
+      </div>
+      <div class="shell-controls">
+        <div class="theme-group" role="group" aria-label="Phone theme selector">
+          <button type="button" data-theme-btn="obsidian" class="theme-btn">Obsidian</button>
+          <button type="button" data-theme-btn="sage" class="theme-btn">Sage</button>
+          <button type="button" data-theme-btn="daylight" class="theme-btn">Daylight</button>
+        </div>
+        <button type="button" id="btn-open-rationale" class="btn-outline">Decision Rationale</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- Left: Lean Android Device Mockup -->
+      <div class="device-col">
+        <div id="phone-viewport" class="phone-shell phone-theme-obsidian device-frame">
+          <div class="status-bar">
+            <span class="tabular" style="font-weight:700;">9:12</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="status-local"><span class="status-dot"></span>Local</span>
+              <span class="tabular">91%</span>
+            </div>
+          </div>
+
+          <div class="app-header">
+            <div class="app-logo-wrap">
+              <span class="app-logo-mark">R</span>
+              <div>
+                <div class="app-name">RECLAIM</div>
+                <div class="app-sub">Day <span id="hdr-day">12</span> · Rebuild</div>
+              </div>
+            </div>
+            <button type="button" id="hdr-pill" class="hdr-pill" onclick="window.__RECLAIM__.goTab('me')">
+              <span id="hdr-xp" data-testid="hdr-xp">280 XP</span>
+              <span>·</span>
+              <span id="hdr-gp" data-testid="hdr-gp">390 GP</span>
+            </button>
+          </div>
+
+          <main id="phone-screen" class="phone-screen p-scroll"></main>
+          <div id="phone-toast" class="phone-toast hidden"></div>
+          <div id="phone-overlay" class="phone-overlay hidden"></div>
+          <nav id="phone-nav" class="phone-nav" aria-label="App navigation"></nav>
+        </div>
+      </div>
+
+      <!-- Right: Companion Monitor & Scenario Bench -->
+      <aside class="bench-col">
+        <section class="bench-card">
+          <div class="row-between">
+            <div>
+              <h2 class="bench-h2">Live Loop Monitor (Goals → GP → Insights)</h2>
+              <p class="bench-p">Complete, undo, or log metrics in the phone to watch Goals, Ledger XP, and deterministic Insights react live.</p>
+            </div>
+            <span id="sync-badge" class="pill-tag" style="background:rgba(61,213,152,0.14);color:var(--ok);">Synced Local</span>
+          </div>
+          <div id="live-goal-bars" class="bench-grid-2"></div>
+          <div id="live-insights-readout" class="bench-tile" style="background:var(--bg);"></div>
+          <div id="last-sync-event" style="font-size:12px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);color:var(--muted);"></div>
+        </section>
+
+        <section class="bench-card">
+          <div class="row-between">
+            <div>
+              <h2 class="bench-h2">Interactive Scenario Bench</h2>
+              <p class="bench-p">Trigger key recovery, planning, and multi-day lifecycle flows with zero paid or cloud dependencies.</p>
+            </div>
+          </div>
+          <div class="bench-grid-2">
+            <button type="button" data-testid="btn-sim-absence" onclick="window.__RECLAIM__.simulateAbsence(3)" class="bench-tile warn">
+              <div class="bench-tile-title">
+                <span>1. Simulate Absence</span>
+                <span style="color:var(--warn);font-size:12px;">3d away</span>
+              </div>
+              <p class="bench-tile-desc">Opens the 3-step Comeback Wizard: check-in, no-shame backlog triage, and Zero-Day Rescue anchor with 0 XP penalty.</p>
+            </button>
+
+            <button type="button" data-testid="btn-open-plan-builder" onclick="window.__RECLAIM__.openPlanBuilder('weight_loss')" class="bench-tile">
+              <div class="bench-tile-title">
+                <span>2. Build Connected Plan</span>
+                <span style="color:var(--ok);font-size:12px;">6 templates</span>
+              </div>
+              <p class="bench-tile-desc">Weight Loss/Gain, Job Search, Emergency Buffer, Life Reset, or Relationships — with pace guardrails &amp; starter tasks.</p>
+            </button>
+
+            <button type="button" data-testid="btn-advance-day" onclick="window.__RECLAIM__.advanceDay()" class="bench-tile">
+              <div class="bench-tile-title">
+                <span>3. Advance Next Day</span>
+                <span id="bench-day-badge" style="color:var(--accent);font-size:12px;">Day 12 → 13</span>
+              </div>
+              <p class="bench-tile-desc">Rotates weekly GP bars, promotes Tomorrow tasks to Today, moves unfinished tasks to Overdue, and resets daily flags.</p>
+            </button>
+
+            <button type="button" data-testid="btn-reset-demo" onclick="window.__RECLAIM__.resetDemo()" class="bench-tile">
+              <div class="bench-tile-title">
+                <span>4. Reset Demo State</span>
+                <span style="color:var(--danger);font-size:12px;">Clean seed</span>
+              </div>
+              <p class="bench-tile-desc">Restores canonical 4-category seed Goals, 5 Today tasks, and idempotent XP ledger.</p>
+            </button>
+          </div>
+          <div class="row-wrap">
+            <button type="button" onclick="window.__RECLAIM__.openGoalDetail('g2')" class="btn-outline">Inspect Health Goal</button>
+            <button type="button" onclick="window.__RECLAIM__.openNightMirror()" class="btn-outline">Open Evening Mirror</button>
+            <button type="button" onclick="window.__RECLAIM__.openXpLedger()" class="btn-outline">Inspect XP Ledger</button>
+          </div>
+        </section>
+
+        <section class="bench-card">
+          <div class="row-between">
+            <h2 class="bench-h2">Fairness Ledger &amp; Mentor Tone</h2>
+            <div id="tone-selector" class="row-wrap"></div>
+          </div>
+          <div class="bench-grid-3">
+            <div class="bench-tile">
+              <div style="font-size:12px;font-weight:700;">GP = Goal Momentum</div>
+              <p class="bench-tile-desc">Reversible on undo/uncheck so Goal progress stays truthful to what is done right now.</p>
+            </div>
+            <div class="bench-tile">
+              <div style="font-size:12px;font-weight:700;">XP = Permanent Effort</div>
+              <p class="bench-tile-desc">Append-only ledger keyed by unique <code>eventKey</code>. Never subtracted, never duplicated.</p>
+            </div>
+            <div class="bench-tile">
+              <div style="font-size:12px;font-weight:700;">0-Shame Adaptation</div>
+              <p class="bench-tile-desc">Shrinking to 10m, moving to Tomorrow, or entering Comeback Mode carries 0 XP penalty.</p>
+            </div>
+          </div>
+          <div id="tone-sample" style="font-size:12px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Outer Rationale Drawer (strictly outside #phone-viewport) -->
+  <div id="rationale-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="RECLAIM v1 Decision Rationale">
+    <div class="drawer-panel">
+      <div class="row-between" style="padding:14px 20px;border-bottom:1px solid var(--border);">
+        <strong style="font-size:15px;">RECLAIM v1 — Decision Rationale Summary</strong>
+        <button type="button" id="btn-close-rationale" class="btn-outline">Close</button>
+      </div>
+      <div class="drawer-body">
+        <div>
+          <h3>Product: Emotional Awakening Without Shame</h3>
+          <p style="margin:0;">Most productivity apps punish misses with broken streaks and growing overdue piles, causing abandonment after one bad week. RECLAIM pairs <strong>permanent effort XP</strong> with <strong>truthful, reversible Goal Points (GP)</strong> and an explicit 3-step Comeback Wizard so users see clearly where they stand and restart in under 60 seconds.</p>
+        </div>
+        <div>
+          <h3>UX: 4-Tab Discipline &amp; Anti-Bloat</h3>
+          <p style="margin:0;">Inside the phone, navigation stays strictly at 4 tabs (<code>Today</code>, <code>Goals</code>, <code>Insights</code>, <code>Me</code>). Today centers on one Recommended Next Action matched to current energy (<code>All</code> / <code>Low</code> / <code>Steady</code> / <code>Deep</code>), a capacity buffer meter, and one-tap Shrink/Tomorrow/Missed controls.</p>
+        </div>
+        <div>
+          <h3>Intelligence: 100% Deterministic Local Engine</h3>
+          <p style="margin:0;"><code>computeInsights(state)</code> calculates per-goal pace vs required daily rate, projected ETA, 4-pillar balance (<code>Life</code>, <code>Health</code>, <code>Relationships</code>, <code>Money</code>), capacity overload, and priority Next Best Step deterministically from local state — zero cloud, zero LLM latency, zero paid APIs.</p>
+        </div>
+        <div>
+          <h3>Engineering: Idempotent Ledger &amp; Zero External Dependencies</h3>
+          <p style="margin:0;">Every XP award goes through <code>awardXpOnce(eventKey, ...)</code> into an append-only <code>xpEvents</code> ledger, making duplicate rewards and negative XP impossible by construction. All CSS, SVG charts, and state live in this single offline HTML file.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'reclaim_v1_state';
+
+  const CATEGORIES = [
+    { id: 'life',          name: 'Life',          color: '#6CD4C5' },
+    { id: 'health',        name: 'Health',        color: '#3DD598' },
+    { id: 'relationships', name: 'Relationships', color: '#FF9A62' },
+    { id: 'money',         name: 'Money',         color: '#F5B544' }
+  ];
+
+  const TONES = {
+    calm: {
+      label: 'Calm',
+      greeting: 'Show up gently today. Every kept promise rebuilds trust.',
+      absence: d => `You were away ${d} days. Nothing you earned is erased. Choose one calm step back today.`,
+      mirror: 'Did today move you gently toward the life you want?'
+    },
+    balanced: {
+      label: 'Balanced',
+      greeting: 'Action builds momentum. Move each pillar forward today.',
+      absence: d => `${d} days away. Your goals are right where you left them. Face the gap and reclaim today.`,
+      mirror: 'Did your actions today match the person you want to become?'
+    },
+    firm: {
+      label: 'Firm',
+      greeting: 'No excuses today. Finish your anchor task and move your numbers.',
+      absence: d => `${d} days silent. Comfort will not rebuild your life. Triage the backlog and execute one step now.`,
+      mirror: 'Face the truth straight. Did you earn your own respect today?'
+    }
+  };
+
+  const RANKS = [
+    { min: 0,    name: 'Starting Over' },
+    { min: 150,  name: 'Showing Up' },
+    { min: 350,  name: 'Momentum' },
+    { min: 650,  name: 'Disciplined' },
+    { min: 1000, name: 'Reclaimer' }
+  ];
+
+  const PLAN_TEMPLATES = [
+    {
+      id: 'weight_loss',
+      categoryId: 'health',
+      name: 'Weight Loss Plan',
+      sub: 'Safe weekly kg pace + movement & check-ins',
+      defaults: { title: 'Healthy Weight Loss', current: 78, target: 70, weeks: 16, dailyMin: 30, style: 'Walking' }
+    },
+    {
+      id: 'weight_gain',
+      categoryId: 'health',
+      name: 'Weight Gain / Strength',
+      sub: 'Steady +kg/wk build + strength sessions',
+      defaults: { title: 'Lean Strength & Weight Gain', current: 58, target: 64, weeks: 16, dailyMin: 35, style: 'Home Strength' }
+    },
+    {
+      id: 'job_search',
+      categoryId: 'life',
+      name: 'Job Search Sprint',
+      sub: 'Weekly application pace + outreach tasks',
+      defaults: { title: 'Land My Next Role', current: 2, target: 30, weeks: 8, dailyMin: 45, focusRole: 'Product / Software' }
+    },
+    {
+      id: 'emergency_buffer',
+      categoryId: 'money',
+      name: 'Emergency Buffer',
+      sub: 'Monthly/weekly savings targets -> GP',
+      defaults: { title: 'Build Emergency Buffer', currency: '₹', current: 2500, target: 25000, weeks: 6, dailyMin: 15 }
+    },
+    {
+      id: 'life_reset',
+      categoryId: 'life',
+      name: 'Life Reset & Discipline',
+      sub: 'Sleep, mornings, declutter & screen rhythm',
+      defaults: { title: '30-Day Life Reset', focus: 'Sleep & Mornings', current: 0, target: 30, weeks: 6, dailyMin: 20, window: 'Morning' }
+    },
+    {
+      id: 'relationships',
+      categoryId: 'relationships',
+      name: 'Show Up for People',
+      sub: 'Meaningful moments with family, partner or friends',
+      defaults: { title: 'Show Up for Family & Friends', who: 'Family', current: 0, target: 20, weeks: 8, dailyMin: 20 }
+    }
+  ];
+
+  const COMEBACK_REASONS = [
+    'Lost motivation',
+    'Low energy / health',
+    'Overwhelmed',
+    'Life got busy',
+    'Avoided it'
+  ];
+
+  function round1(n) { return Math.round(Number(n) * 10) / 10; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function createSeedState() {
+    return {
+      version: 1,
+      theme: 'obsidian',
+      activeTab: 'today',
+      tone: 'balanced',
+      energyFilter: 'all',
+      selectedCategory: 'all',
+      dailyCapacityMin: 120,
+      bufferPercent: 20,
+      dayNumber: 12,
+      daysShownUp: 9,
+      lastShownUpDay: 12,
+      daysAway: 0,
+      zeroDayMode: false,
+      mirrorDoneForDay: null,
+      mirrorAnswer: '',
+      mirrorNote: '',
+      weeklyGp: [25, 40, 20, 55, 25, 60, 35],
+      lastWeekGp: 185,
+      goals: [
+        {
+          id: 'g1',
+          templateId: 'job_search',
+          categoryId: 'life',
+          title: 'Land my next job',
+          why: '1 tailored application per day to move from stuck to active.',
+          gp: 140,
+          targetGp: 300,
+          start: 0,
+          current: 6,
+          target: 30,
+          unit: 'apps',
+          direction: 'up',
+          startDay: 1,
+          targetDays: 60,
+          daysLeft: 48,
+          metricGpAwardedDay: null,
+          milestones: [
+            { id: 'ms1', title: 'Refresh resume & 2 core project proofs', done: true, lastRewardedAtDay: 4 },
+            { id: 'ms2', title: 'Reach 15 quality applications', done: false },
+            { id: 'ms3', title: 'Reach 30 applications target', done: false }
+          ],
+          history7d: [45, 65, 80, 95, 110, 125, 140],
+          metricHistory: [
+            { day: 1, value: 0, source: 'manual' },
+            { day: 6, value: 3, source: 'task' },
+            { day: 11, value: 6, source: 'task' }
+          ]
+        },
+        {
+          id: 'g2',
+          templateId: 'weight_loss',
+          categoryId: 'health',
+          title: 'Rebuild my health',
+          why: 'Steady, non-extreme pace toward 70 kg with daily movement.',
+          gp: 110,
+          targetGp: 250,
+          start: 78,
+          current: 76.2,
+          target: 70,
+          unit: 'kg',
+          direction: 'down',
+          startDay: 1,
+          targetDays: 88,
+          daysLeft: 76,
+          metricGpAwardedDay: null,
+          milestones: [
+            { id: 'ms4', title: 'Week 2 movement rhythm locked', done: true, lastRewardedAtDay: 9 },
+            { id: 'ms5', title: 'Midpoint checkpoint (74.0 kg)', done: false },
+            { id: 'ms6', title: 'Target reached (70.0 kg)', done: false }
+          ],
+          history7d: [30, 45, 60, 75, 85, 95, 110],
+          metricHistory: [
+            { day: 1, value: 78.0, source: 'manual' },
+            { day: 5, value: 77.1, source: 'manual' },
+            { day: 11, value: 76.2, source: 'manual' }
+          ]
+        },
+        {
+          id: 'g3',
+          templateId: 'relationships',
+          categoryId: 'relationships',
+          title: 'Show up for family & friends',
+          why: 'Protect real, phone-free presence with people who matter.',
+          gp: 75,
+          targetGp: 180,
+          start: 0,
+          current: 7,
+          target: 24,
+          unit: 'moments',
+          direction: 'up',
+          startDay: 1,
+          targetDays: 56,
+          daysLeft: 44,
+          metricGpAwardedDay: null,
+          milestones: [
+            { id: 'ms7', title: 'First 5 device-free check-ins', done: true, lastRewardedAtDay: 7 },
+            { id: 'ms8', title: 'Reach 12 meaningful moments', done: false },
+            { id: 'ms9', title: 'Sustain 24 intentional moments', done: false }
+          ],
+          history7d: [15, 25, 35, 45, 55, 65, 75],
+          metricHistory: [
+            { day: 1, value: 0, source: 'manual' },
+            { day: 7, value: 5, source: 'task' },
+            { day: 11, value: 7, source: 'task' }
+          ]
+        },
+        {
+          id: 'g4',
+          templateId: 'emergency_buffer',
+          categoryId: 'money',
+          title: 'First ₹15,000 buffer',
+          why: 'Build calm margin one deliberate transfer at a time.',
+          gp: 65,
+          targetGp: 200,
+          start: 0,
+          current: 2500,
+          target: 15000,
+          unit: '₹',
+          direction: 'up',
+          startDay: 1,
+          targetDays: 120,
+          daysLeft: 108,
+          metricGpAwardedDay: null,
+          milestones: [
+            { id: 'ms10', title: '25% checkpoint (₹3,750)', done: false },
+            { id: 'ms11', title: '50% checkpoint (₹7,500)', done: false },
+            { id: 'ms12', title: 'Full buffer (₹15,000)', done: false }
+          ],
+          history7d: [10, 20, 25, 35, 45, 55, 65],
+          metricHistory: [
+            { day: 1, value: 0, source: 'manual' },
+            { day: 8, value: 2500, source: 'manual' }
+          ]
+        }
+      ],
+      tasks: [
+        {
+          id: 't1',
+          goalId: 'g1',
+          title: 'Send 1 tailored job application',
+          why: 'Moves you straight from waiting to active momentum.',
+          gp: 25,
+          xp: 25,
+          metricDelta: 1,
+          metricLabel: '+1 app',
+          durationMin: 25,
+          energy: 'steady',
+          bucket: 'today',
+          status: 'pending',
+          isAnchor: false
+        },
+        {
+          id: 't2',
+          goalId: 'g2',
+          title: '25-min brisk walk + 2L water',
+          why: 'Energy follows movement, not the other way around.',
+          gp: 20,
+          xp: 20,
+          metricDelta: 0,
+          metricLabel: 'Health GP',
+          durationMin: 25,
+          energy: 'steady',
+          bucket: 'today',
+          status: 'pending',
+          isAnchor: false
+        },
+        {
+          id: 't3',
+          goalId: 'g4',
+          title: 'Transfer ₹250 to buffer & log spend',
+          why: 'Every saved rupee lowers tomorrow’s stress.',
+          gp: 20,
+          xp: 20,
+          metricDelta: 250,
+          metricLabel: '+₹250',
+          durationMin: 10,
+          energy: 'low',
+          bucket: 'today',
+          status: 'pending',
+          isAnchor: true
+        },
+        {
+          id: 't4',
+          goalId: 'g3',
+          title: '15-min phone-free call with family',
+          why: 'Presence beats passive scrolling.',
+          gp: 20,
+          xp: 20,
+          metricDelta: 1,
+          metricLabel: '+1 moment',
+          durationMin: 15,
+          energy: 'low',
+          bucket: 'today',
+          status: 'pending',
+          isAnchor: false
+        },
+        {
+          id: 't5',
+          goalId: 'g1',
+          title: '15-min portfolio & desk reset',
+          why: 'Order outside sharpens focus inside.',
+          gp: 15,
+          xp: 15,
+          metricDelta: 0,
+          metricLabel: 'Life GP',
+          durationMin: 15,
+          energy: 'low',
+          bucket: 'today',
+          status: 'done',
+          isAnchor: false,
+          lastRewardedAtDay: 12
+        }
+      ],
+      xpEvents: [
+        { id: 'xp_seed_t5', eventKey: 'task:t5:xp', label: 'Completed: 15-min portfolio & desk reset', sourceType: 'Task', points: 15, day: 12 },
+        { id: 'xp_seed_ms4', eventKey: 'ms:ms4:xp', label: 'Milestone: Week 2 movement rhythm locked', sourceType: 'Milestone', points: 25, day: 9 },
+        { id: 'xp_seed_ms7', eventKey: 'ms:ms7:xp', label: 'Milestone: First 5 device-free check-ins', sourceType: 'Milestone', points: 25, day: 7 },
+        { id: 'xp_seed_ms1', eventKey: 'ms:ms1:xp', label: 'Milestone: Refresh resume & 2 core project proofs', sourceType: 'Milestone', points: 25, day: 4 },
+        { id: 'xp_seed_hist', eventKey: 'seed:prior:effort', label: 'Days 1–11 consistent actions & check-ins', sourceType: 'Plan', points: 190, day: 11 }
+      ],
+      events: [
+        { id: 'ev1', label: 'Completed: 15-min portfolio & desk reset', meta: 'Life · +15 GP', color: '#6CD4C5' },
+        { id: 'ev2', label: 'Logged weight check-in: 76.2 kg', meta: 'Health · +10 GP', color: '#3DD598' },
+        { id: 'ev3', label: 'Family dinner without phones', meta: 'Relationships · +20 GP', color: '#FF9A62' }
+      ],
+      lastSyncText: 'Ready — toggle a task or log a metric to watch Goal Points, permanent XP, and deterministic Insights update live.',
+      idCounter: 100
+    };
+  }
+
+  let state = loadState();
+  let overlay = null;
+  let toastTimer = null;
+  let lastUndo = null;
+
+  function loadState() {
+    const seed = createSeedState();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        const validCore = p && typeof p === 'object' && p.version === 1
+          && Array.isArray(p.goals) && Array.isArray(p.tasks) && Array.isArray(p.xpEvents)
+          && Array.isArray(p.weeklyGp) && p.weeklyGp.length === 7
+          && p.weeklyGp.every(v => typeof v === 'number' && Number.isFinite(v))
+          && typeof p.dayNumber === 'number' && Number.isFinite(p.dayNumber) && p.dayNumber >= 1
+          && typeof p.dailyCapacityMin === 'number' && Number.isFinite(p.dailyCapacityMin)
+          && typeof p.bufferPercent === 'number' && Number.isFinite(p.bufferPercent);
+        if (validCore) {
+          const goalsOk = p.goals.every(g => g && typeof g.id === 'string' && typeof g.categoryId === 'string'
+            && typeof g.title === 'string' && typeof g.gp === 'number' && typeof g.current === 'number' && typeof g.target === 'number');
+          const tasksOk = p.tasks.every(t => t && typeof t.id === 'string' && typeof t.title === 'string'
+            && typeof t.gp === 'number' && typeof t.durationMin === 'number');
+          if (goalsOk && tasksOk) {
+            return {
+              ...seed,
+              ...p,
+              events: Array.isArray(p.events) ? p.events : seed.events,
+              goals: p.goals.map(g => ({
+                ...g,
+                milestones: Array.isArray(g.milestones) ? g.milestones : [],
+                history7d: Array.isArray(g.history7d) && g.history7d.length === 7 ? g.history7d : [0, 0, 0, 0, 0, 0, g.gp || 0],
+                metricHistory: Array.isArray(g.metricHistory) ? g.metricHistory : []
+              }))
+            };
+          }
+        }
+      }
+    } catch (_) {}
+    return seed;
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+
+  function nextId(prefix) {
+    state.idCounter += 1;
+    return `${prefix}_${state.idCounter}`;
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getCategory(id) {
+    return CATEGORIES.find(c => c.id === id) || CATEGORIES[0];
+  }
+
+  function getGoal(id) {
+    return state.goals.find(g => g.id === id) || null;
+  }
+
+  function getTotalXp() {
+    return state.xpEvents.reduce((sum, e) => sum + Math.max(0, Number(e.points) || 0), 0);
+  }
+
+  function getTotalGp() {
+    return state.goals.reduce((sum, g) => sum + Math.max(0, Number(g.gp) || 0), 0);
+  }
+
+  function getGlobalRank() {
+    const xp = getTotalXp();
+    let cur = RANKS[0];
+    let next = RANKS[1];
+    for (let i = 0; i < RANKS.length; i++) {
+      if (xp >= RANKS[i].min) {
+        cur = RANKS[i];
+        next = RANKS[i + 1] || null;
+      }
+    }
+    const level = Math.floor(xp / 100) + 1;
+    const pct = next ? Math.min(100, Math.round(((xp - cur.min) / (next.min - cur.min)) * 100)) : 100;
+    return { xp, name: cur.name, level, pct, nextMin: next ? next.min : xp };
+  }
+
+  function awardXpOnce(eventKey, label, sourceType, points) {
+    const pts = Math.max(1, Math.round(Number(points) || 0));
+    if (state.xpEvents.some(e => e.eventKey === eventKey)) return false;
+    state.xpEvents.unshift({
+      id: nextId('xp'),
+      eventKey,
+      label,
+      sourceType,
+      points: pts,
+      day: state.dayNumber
+    });
+    return true;
+  }
+
+  function markShownUpToday() {
+    if (state.lastShownUpDay !== state.dayNumber) {
+      state.lastShownUpDay = state.dayNumber;
+      state.daysShownUp += 1;
+    }
+  }
+
+  function getGoalPct(g) {
+    const total = g.direction === 'down' ? (g.start - g.target) : (g.target - g.start);
+    const gpPct = clamp((g.gp / Math.max(1, g.targetGp)) * 100, 0, 100);
+    if (total > 0) {
+      const done = g.direction === 'down' ? (g.start - g.current) : (g.current - g.start);
+      const mPct = clamp((done / total) * 100, 0, 100);
+      return Math.round(mPct * 0.6 + gpPct * 0.4);
+    }
+    return Math.round(gpPct);
+  }
+
+  function fmtMetric(g, val) {
+    const n = Number(val) || 0;
+    if (g.unit === '₹') return `₹${Math.round(n).toLocaleString('en-IN')}`;
+    if (g.unit === '$') return `$${Math.round(n).toLocaleString('en-US')}`;
+    if (g.unit === 'kg') return `${n.toFixed(1)} kg`;
+    return `${Math.round(n)} ${g.unit}`;
+  }
+
+  function clampMetric(g, val) {
+    if (g.unit === 'kg') return clamp(round1(val), 25, 300);
+    return Math.max(0, Math.round(val));
+  }
+
+  function upsertTaskMetricHistory(g, prevVal, nextVal) {
+    if (!Array.isArray(g.metricHistory)) g.metricHistory = [];
+    const idx = g.metricHistory.findIndex(e => e.day === state.dayNumber);
+    if (idx === -1) {
+      g.metricHistory.push({ day: state.dayNumber, value: nextVal, source: 'task', baseValue: prevVal });
+    } else if (g.metricHistory[idx].source === 'task') {
+      g.metricHistory[idx].value = nextVal;
+    }
+  }
+
+  function revertTaskMetricHistory(g, revertedVal, targetDay) {
+    if (!Array.isArray(g.metricHistory)) return;
+    const day = targetDay || state.dayNumber;
+    const idx = g.metricHistory.findIndex(e => e.day === day);
+    if (idx === -1) return;
+    const entry = g.metricHistory[idx];
+    if (entry.source === 'task') {
+      if (entry.baseValue !== undefined && revertedVal === entry.baseValue) {
+        g.metricHistory.splice(idx, 1);
+      } else {
+        entry.value = revertedVal;
+      }
+    }
+  }
+
+  // Pure Deterministic Insights Engine
+  function computeInsights(st) {
+    const goalDiagnostics = st.goals.map(g => {
+      const cat = getCategory(g.categoryId);
+      const eDays = Math.max(1, st.dayNumber - (g.startDay || 1) + 1);
+      const done = g.direction === 'down' ? round1(g.start - g.current) : round1(g.current - g.start);
+      const remaining = g.direction === 'down'
+        ? Math.max(0, round1(g.current - g.target))
+        : Math.max(0, round1(g.target - g.current));
+      const actualRate = done / eDays;
+      const reqRate = remaining / Math.max(1, g.daysLeft || 1);
+      const etaDays = remaining === 0 ? 0 : (actualRate > 0 ? Math.ceil(remaining / actualRate) : null);
+
+      let status = 'on_track';
+      if (remaining === 0) status = 'completed';
+      else if (eDays <= 1 && done === 0) status = 'starting';
+      else if (done < 0) status = 'off_pace';
+      else if (done === 0) status = 'stalled';
+      else if (actualRate < reqRate * 0.75) status = 'behind';
+      else if (actualRate >= reqRate * 1.15) status = 'ahead';
+
+      const statusText = {
+        completed: 'Target reached',
+        starting: 'Day 1 baseline',
+        off_pace: 'Off pace vs start',
+        stalled: 'Needs first step',
+        behind: 'Behind required pace',
+        ahead: 'Ahead of pace',
+        on_track: 'On track'
+      }[status];
+
+      return {
+        goalId: g.id,
+        title: g.title,
+        categoryId: g.categoryId,
+        categoryName: cat.name,
+        color: cat.color,
+        gp: g.gp,
+        pct: getGoalPct(g),
+        done,
+        remaining,
+        actualRate,
+        reqRate,
+        etaDays,
+        status,
+        statusText,
+        unit: g.unit
+      };
+    });
+
+    const totalGp = st.goals.reduce((s, g) => s + Math.max(0, g.gp), 0);
+    const categoryBalance = CATEGORIES.map(cat => {
+      const catGp = st.goals
+        .filter(g => g.categoryId === cat.id)
+        .reduce((s, g) => s + Math.max(0, g.gp), 0);
+      const share = totalGp === 0 ? 0 : Math.round((catGp / totalGp) * 100);
+      const hasGoal = st.goals.some(g => g.categoryId === cat.id);
+      const neglected = catGp === 0 || (totalGp > 0 && share < 12);
+      return {
+        id: cat.id,
+        name: cat.name,
+        color: cat.color,
+        gp: catGp,
+        share,
+        hasGoal,
+        neglected
+      };
+    });
+    const neglectedCategories = categoryBalance.filter(c => c.neglected);
+
+    const todayTasks = st.tasks.filter(t => t.bucket === 'today' && t.status !== 'released');
+    const plannedMin = todayTasks.filter(t => t.status !== 'missed').reduce((s, t) => s + (Number(t.durationMin) || 0), 0);
+    const remainingMin = todayTasks.filter(t => t.status === 'pending').reduce((s, t) => s + (Number(t.durationMin) || 0), 0);
+    const usableMin = Math.round(st.dailyCapacityMin * (1 - st.bufferPercent / 100));
+    const bufferMin = st.dailyCapacityMin - usableMin;
+    const overloaded = plannedMin > usableMin;
+    const overdueCount = st.tasks.filter(t => t.bucket === 'overdue' && t.status !== 'done' && t.status !== 'released').length;
+    const missedCount = st.tasks.filter(t => t.status === 'missed').length;
+
+    const bottlenecks = [];
+    if (st.daysAway >= 2) {
+      bottlenecks.push({
+        kind: 'absence',
+        severity: 'warn',
+        text: `Away ${st.daysAway} days — launch Comeback Mode to reset without XP penalty.`,
+        ctaLabel: 'Comeback Check-In',
+        action: 'openAbsence'
+      });
+    }
+    if (overloaded) {
+      bottlenecks.push({
+        kind: 'capacity',
+        severity: 'warn',
+        text: `Today is over buffer (${plannedMin}m planned vs ${usableMin}m usable). Shrink or move 1 task to Tomorrow.`,
+        ctaLabel: 'Review Today',
+        action: 'goToday'
+      });
+    }
+    if (overdueCount > 0 || missedCount > 0) {
+      bottlenecks.push({
+        kind: 'friction',
+        severity: 'warn',
+        text: `${overdueCount} overdue & ${missedCount} missed task(s) need calm triage (0 XP penalty).`,
+        ctaLabel: 'Triage Now',
+        action: 'openAbsence'
+      });
+    }
+    goalDiagnostics
+      .filter(d => d.status === 'stalled' || d.status === 'off_pace' || d.status === 'behind')
+      .slice(0, 2)
+      .forEach(d => {
+        bottlenecks.push({
+          kind: 'pace',
+          severity: d.status === 'off_pace' ? 'danger' : 'warn',
+          text: `${d.categoryName} ("${d.title}") is ${d.statusText.toLowerCase()}. Log a metric or complete 1 linked task.`,
+          ctaLabel: 'Inspect Goal',
+          goalId: d.goalId,
+          action: 'openGoal'
+        });
+      });
+    if (neglectedCategories.length > 0) {
+      const nc = neglectedCategories[0];
+      bottlenecks.push({
+        kind: 'neglect',
+        severity: 'info',
+        text: `${nc.name} is under-served (${nc.share}% of GP). Give it one small step today.`,
+        ctaLabel: `Focus ${nc.name}`,
+        categoryId: nc.id,
+        action: 'focusCategory'
+      });
+    }
+
+    const thisWeekGp = st.weeklyGp.reduce((a, b) => a + b, 0);
+    const weeklyDelta = thisWeekGp - (st.lastWeekGp || 0);
+    const weeklyTrend = weeklyDelta > 10 ? 'climbing' : weeklyDelta < -10 ? 'dipping' : 'steady';
+    const topGoal = [...st.goals].sort((a, b) => b.gp - a.gp)[0] || null;
+
+    let nextBestStep = null;
+    if (st.daysAway >= 2) {
+      nextBestStep = {
+        kind: 'comeback',
+        label: 'Complete 2-min Comeback Check-In',
+        detail: `Recover calmly after ${st.daysAway} days away with 0 XP loss.`,
+        cta: 'Start Comeback',
+        action: 'openAbsence'
+      };
+    } else {
+      const stalledOrOff = goalDiagnostics.find(d => d.status === 'stalled' || d.status === 'off_pace');
+      if (neglectedCategories.length > 0 || stalledOrOff) {
+        const targetCat = neglectedCategories[0] || getCategory(stalledOrOff.categoryId);
+        const catGoal = st.goals.find(g => g.categoryId === targetCat.id);
+        const pendingInCat = catGoal
+          ? todayTasks.find(t => t.goalId === catGoal.id && t.status === 'pending')
+          : null;
+        nextBestStep = {
+          kind: 'pillar',
+          categoryId: targetCat.id,
+          taskId: pendingInCat ? pendingInCat.id : null,
+          goalId: catGoal ? catGoal.id : null,
+          label: `Do 1 small step for ${targetCat.name}`,
+          detail: pendingInCat
+            ? `Up next: "${pendingInCat.title}" (${pendingInCat.durationMin}m · +${pendingInCat.gp} GP)`
+            : `Your ${targetCat.name} pillar needs attention today.`,
+          cta: pendingInCat ? 'Go to Task' : (catGoal ? 'Open Goal' : 'Build Plan'),
+          action: pendingInCat ? 'goToday' : (catGoal ? 'openGoal' : 'openPlan')
+        };
+      } else {
+        const match = pickEnergyMatchedTask(st);
+        if (match) {
+          const mg = st.goals.find(g => g.id === match.goalId);
+          nextBestStep = {
+            kind: 'task',
+            taskId: match.id,
+            label: `Complete energy-matched task: ${match.title}`,
+            detail: `${mg ? getCategory(mg.categoryId).name : 'Goal'} · ${match.durationMin}m · +${match.gp} GP`,
+            cta: 'Do on Today',
+            action: 'goToday'
+          };
+        } else {
+          nextBestStep = {
+            kind: 'mirror',
+            label: 'Close the loop with Evening Mirror',
+            detail: 'All Today priorities are handled. Reflect in 60 seconds (+15 XP).',
+            cta: 'Open Mirror',
+            action: 'openMirror'
+          };
+        }
+      }
+    }
+
+    return {
+      totalGp,
+      goalDiagnostics,
+      categoryBalance,
+      neglectedCategories,
+      capacity: { plannedMin, remainingMin, usableMin, bufferMin, overloaded, overdueCount, missedCount },
+      bottlenecks,
+      weekly: { thisWeekGp, lastWeekGp: st.lastWeekGp || 0, delta: weeklyDelta, trend: weeklyTrend, topGoal },
+      nextBestStep
+    };
+  }
+
+  function pickEnergyMatchedTask(st) {
+    const s = st || state;
+    const pending = s.tasks.filter(t => t.bucket === 'today' && t.status === 'pending');
+    if (!pending.length) return null;
+    if (s.zeroDayMode) {
+      const anchor = pending.find(t => t.isAnchor);
+      if (anchor) return anchor;
+      return [...pending].sort((a, b) => a.durationMin - b.durationMin)[0];
+    }
+    if (s.energyFilter !== 'all') {
+      const exact = pending.find(t => t.energy === s.energyFilter);
+      if (exact) return exact;
+    }
+    const anchor = pending.find(t => t.isAnchor);
+    return anchor || pending[0];
+  }
+
+  // Built-In Plan Generator + Validation
+  function validatePlanInput(tplId, inp) {
+    const errors = [];
+    const cur = Number(inp.current);
+    const tgt = Number(inp.target);
+    const wks = Number(inp.weeks);
+
+    if (!String(inp.title || '').trim()) errors.push('Please enter a goal title.');
+
+    if (tplId === 'weight_loss' || tplId === 'weight_gain') {
+      if (!Number.isFinite(cur) || cur < 25 || cur > 300) errors.push('Current weight must be between 25 and 300 kg.');
+      if (!Number.isFinite(tgt) || tgt < 25 || tgt > 300) errors.push('Target weight must be between 25 and 300 kg.');
+      if (tplId === 'weight_loss' && Number.isFinite(cur) && Number.isFinite(tgt) && !(tgt < cur)) {
+        errors.push('For Weight Loss, target kg must be lower than current kg.');
+      }
+      if (tplId === 'weight_gain' && Number.isFinite(cur) && Number.isFinite(tgt) && !(tgt > cur)) {
+        errors.push('For Weight Gain, target kg must be higher than current kg.');
+      }
+      if (!Number.isFinite(wks) || wks < 4 || wks > 52) errors.push('Timeline must be between 4 and 52 weeks.');
+    } else if (tplId === 'emergency_buffer') {
+      if (!Number.isFinite(cur) || cur < 0) errors.push('Current savings must be 0 or higher.');
+      if (!Number.isFinite(tgt) || !(tgt > cur)) errors.push('Target amount must be greater than current amount.');
+      if (!Number.isFinite(wks) || wks < 2 || wks > 36) errors.push('Horizon must be between 2 and 36 months.');
+    } else {
+      if (!Number.isFinite(cur) || cur < 0) errors.push('Current progress must be 0 or higher.');
+      if (!Number.isFinite(tgt) || tgt < 1 || !(tgt > cur)) errors.push('Target must be greater than current progress (at least 1).');
+      if (!Number.isFinite(wks) || wks < 2 || wks > 52) errors.push('Timeline must be between 2 and 52 weeks.');
+    }
+    return errors;
+  }
+
+  function buildPlanPreview(tplId, inp) {
+    const tpl = PLAN_TEMPLATES.find(t => t.id === tplId) || PLAN_TEMPLATES[0];
+    const errors = validatePlanInput(tplId, inp);
+    const title = String(inp.title || '').trim() || tpl.name;
+    const cur = Number(inp.current) || 0;
+    const tgt = Number(inp.target) || 1;
+    const wks = Number(inp.weeks) || 8;
+    const dailyMin = clamp(Number(inp.dailyMin) || 20, 10, 90);
+    const energy = dailyMin <= 15 ? 'low' : dailyMin <= 35 ? 'steady' : 'deep';
+
+    if (tplId === 'weight_loss' || tplId === 'weight_gain') {
+      const isLoss = tplId === 'weight_loss';
+      const diff = Math.abs(tgt - cur);
+      const pace = diff / Math.max(4, wks);
+      const safeMax = isLoss ? 0.75 : 0.50;
+      const saferPace = isLoss ? 0.50 : 0.35;
+      const recommendedWeeks = diff > 0 ? clamp(Math.ceil(diff / saferPace), 4, 52) : wks;
+      const unsafe = errors.length === 0 && pace > safeMax;
+      const mid = round1(isLoss ? cur - diff / 2 : cur + diff / 2);
+      const style = inp.style || 'Walking';
+      return {
+        tpl,
+        errors,
+        categoryId: 'health',
+        title,
+        why: `${isLoss ? 'Steady drop' : 'Healthy build'} at ${isLoss ? '-' : '+'}${pace.toFixed(2)} kg/wk (${style}).`,
+        unit: 'kg',
+        direction: isLoss ? 'down' : 'up',
+        start: round1(cur),
+        target: round1(tgt),
+        targetDays: wks * 7,
+        paceText: `${isLoss ? '-' : '+'}${pace.toFixed(2)} kg/week`,
+        unsafe,
+        recommendedWeeks,
+        warningText: unsafe
+          ? `Pace (${pace.toFixed(2)} kg/wk) exceeds sustainable limit (${safeMax.toFixed(2)} kg/wk). Try ${recommendedWeeks} weeks (~${saferPace.toFixed(2)} kg/wk).`
+          : '',
+        disclaimer: 'Planning & habit guide only — not medical or dietary advice.',
+        milestones: [
+          `Week 2: Lock in ${dailyMin}m ${style.toLowerCase()} rhythm`,
+          `Midpoint checkpoint: ${mid.toFixed(1)} kg`,
+          `Target reached: ${round1(tgt).toFixed(1)} kg`
+        ],
+        tasks: [
+          { title: `${dailyMin}m ${style} session`, gp: 20, xp: 20, metricDelta: 0, metricLabel: 'Health GP', durationMin: dailyMin, energy },
+          { title: isLoss ? 'Balanced protein-first meal + 2L water' : 'Protein-rich recovery meal check', gp: 15, xp: 15, metricDelta: 0, metricLabel: 'Health GP', durationMin: 15, energy: 'low' },
+          { title: `Morning calm weigh-in (${round1(cur)} → ${round1(tgt)} kg)`, gp: 15, xp: 15, metricDelta: 0.1, metricLabel: `${isLoss ? '-0.1' : '+0.1'} kg`, durationMin: 5, energy: 'low' }
+        ]
+      };
+    }
+
+    if (tplId === 'job_search') {
+      const rem = Math.max(1, tgt - cur);
+      const pace = rem / Math.max(2, wks);
+      const role = String(inp.focusRole || 'Target role').trim();
+      return {
+        tpl,
+        errors,
+        categoryId: 'life',
+        title,
+        why: `${pace.toFixed(1)} applications/wk for ${role} without burnout.`,
+        unit: 'apps',
+        direction: 'up',
+        start: Math.round(cur),
+        target: Math.round(tgt),
+        targetDays: wks * 7,
+        paceText: `${pace.toFixed(1)} apps/week`,
+        unsafe: false,
+        recommendedWeeks: wks,
+        warningText: '',
+        disclaimer: '',
+        milestones: [
+          `Resume & portfolio audit for ${role}`,
+          `50% milestone (${Math.round(cur + rem * 0.5)} apps)`,
+          `Target reached (${Math.round(tgt)} apps)`
+        ],
+        tasks: [
+          { title: `Send 1 tailored application (${role})`, gp: 25, xp: 25, metricDelta: 1, metricLabel: '+1 app', durationMin: dailyMin, energy },
+          { title: 'Polish 1 proof bullet or outreach message', gp: 15, xp: 15, metricDelta: 0, metricLabel: 'Life GP', durationMin: 15, energy: 'low' }
+        ]
+      };
+    }
+
+    if (tplId === 'emergency_buffer') {
+      const curr = inp.currency || '₹';
+      const rem = Math.max(1, tgt - cur);
+      const months = Math.max(2, wks);
+      const monthly = rem / months;
+      const weekly = monthly / 4.33;
+      const stepAmt = Math.max(100, Math.round(weekly / 2 / 50) * 50);
+      const fmt = v => `${curr}${Math.round(v).toLocaleString(curr === '₹' ? 'en-IN' : 'en-US')}`;
+      return {
+        tpl,
+        errors,
+        categoryId: 'money',
+        title,
+        why: `Save ${fmt(monthly)}/mo (${fmt(weekly)}/wk) toward calm margin.`,
+        unit: curr,
+        direction: 'up',
+        start: Math.round(cur),
+        target: Math.round(tgt),
+        targetDays: Math.round(months * 30),
+        paceText: `${fmt(monthly)}/mo · ${fmt(weekly)}/wk`,
+        unsafe: false,
+        recommendedWeeks: months,
+        warningText: '',
+        disclaimer: 'Personal habit & budgeting guide only — not financial advice.',
+        milestones: [
+          `25% checkpoint (${fmt(cur + rem * 0.25)})`,
+          `50% checkpoint (${fmt(cur + rem * 0.5)})`,
+          `100% buffer reached (${fmt(tgt)})`
+        ],
+        tasks: [
+          { title: `Set aside ${fmt(stepAmt)} into buffer`, gp: 20, xp: 20, metricDelta: stepAmt, metricLabel: `+${fmt(stepAmt)}`, durationMin: 10, energy: 'low' },
+          { title: 'Review 3-day spending & trim 1 leak', gp: 15, xp: 15, metricDelta: 0, metricLabel: 'Money GP', durationMin: dailyMin, energy }
+        ]
+      };
+    }
+
+    if (tplId === 'life_reset') {
+      const rem = Math.max(1, tgt - cur);
+      const pace = rem / Math.max(2, wks);
+      const focus = inp.focus || 'Sleep & Mornings';
+      const win = inp.window || 'Morning';
+      return {
+        tpl,
+        errors,
+        categoryId: 'life',
+        title,
+        why: `${focus} (${win}) — ${pace.toFixed(1)} days/wk sustainable rhythm.`,
+        unit: 'days',
+        direction: 'up',
+        start: Math.round(cur),
+        target: Math.round(tgt),
+        targetDays: wks * 7,
+        paceText: `${pace.toFixed(1)} days/week · ${win}`,
+        unsafe: false,
+        recommendedWeeks: wks,
+        warningText: '',
+        disclaimer: '',
+        milestones: [
+          `First 5 days of ${focus.toLowerCase()}`,
+          `Midpoint (${Math.round(cur + rem * 0.5)} days)`,
+          `Target sustained (${Math.round(tgt)} days)`
+        ],
+        tasks: [
+          { title: `${win} anchor: ${focus}`, gp: 20, xp: 20, metricDelta: 1, metricLabel: '+1 day', durationMin: dailyMin, energy },
+          { title: '10-min clear desk & wind-down prep', gp: 15, xp: 15, metricDelta: 0, metricLabel: 'Life GP', durationMin: 10, energy: 'low' }
+        ]
+      };
+    }
+
+    const rem = Math.max(1, tgt - cur);
+    const pace = rem / Math.max(2, wks);
+    const who = inp.who || 'Family';
+    return {
+      tpl,
+      errors,
+      categoryId: 'relationships',
+      title,
+      why: `Show up for ${who} (${pace.toFixed(1)} moments/wk) with zero multitasking.`,
+      unit: 'moments',
+      direction: 'up',
+      start: Math.round(cur),
+      target: Math.round(tgt),
+      targetDays: wks * 7,
+      paceText: `${pace.toFixed(1)} moments/week · ${who}`,
+      unsafe: false,
+      recommendedWeeks: wks,
+      warningText: '',
+      disclaimer: '',
+      milestones: [
+        `First 4 intentional ${who.toLowerCase()} moments`,
+        `Midpoint (${Math.round(cur + rem * 0.5)} moments)`,
+        `Target reached (${Math.round(tgt)} moments)`
+      ],
+      tasks: [
+        { title: `Phone-free quality moment (${who})`, gp: 20, xp: 20, metricDelta: 1, metricLabel: '+1 moment', durationMin: dailyMin, energy },
+        { title: `Send thoughtful 2-min check-in (${who})`, gp: 15, xp: 15, metricDelta: 0, metricLabel: 'Relationships GP', durationMin: 10, energy: 'low' }
+      ]
+    };
+  }
+
+  // Crisp Inline SVG Helpers
+  function svgRing(pct, size, stroke, color, centerText) {
+    const r = (size - stroke) / 2;
+    const c = 2 * Math.PI * r;
+    const clamped = clamp(pct, 0, 100);
+    const off = c - (clamped / 100) * c;
+    return `
+      <div class="ring-wrap" style="width:${size}px;height:${size}px;">
+        <svg width="${size}" height="${size}" class="ring-svg">
+          <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--p-surface-2)" stroke-width="${stroke}" />
+          <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round"
+            stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset 0.3s ease;" />
+        </svg>
+        <div class="ring-center">
+          <span class="tabular" style="font-weight:800;font-size:${size >= 70 ? 16 : 12}px;">${esc(centerText)}</span>
+        </div>
+      </div>`;
+  }
+
+  function svgSparkline(values, color, height) {
+    const ptsArr = Array.isArray(values) && values.length >= 2 ? values : [0, Number(values && values[0]) || 0];
+    const w = 280;
+    const h = height || 60;
+    const pad = 8;
+    const max = Math.max(10, ...ptsArr);
+    const min = Math.min(0, ...ptsArr);
+    const span = Math.max(1, max - min);
+    const pts = ptsArr.map((v, i) => {
+      const x = pad + (i / Math.max(1, ptsArr.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((v - min) / span) * (h - pad * 2);
+      return [x, y];
+    });
+    const dLine = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    const dArea = `${dLine} L${pts[pts.length - 1][0].toFixed(1)},${h - pad} L${pts[0][0].toFixed(1)},${h - pad} Z`;
+    const last = pts[pts.length - 1];
+    return `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px;display:block;">
+        <path d="${dArea}" fill="${color}" fill-opacity="0.16" />
+        <path d="${dLine}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${color}" />
+      </svg>`;
+  }
+
+  const ICONS = {
+    today: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
+    goals: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+    insights: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16"/><rect x="6" y="11" width="3" height="6" rx="1"/><rect x="11" y="7" width="3" height="10" rx="1"/><rect x="16" y="10" width="3" height="7" rx="1"/></svg>',
+    me: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>',
+    plus: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    back: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>'
+  };
+
+  function showToast(msg, undoFn) {
+    const el = document.getElementById('phone-toast');
+    if (toastTimer) clearTimeout(toastTimer);
+    lastUndo = undoFn || null;
+    el.innerHTML = `
+      <div class="toast-box">
+        <span style="line-height:1.35;">${esc(msg)}</span>
+        ${undoFn ? `<button type="button" data-testid="toast-undo-btn" onclick="window.__RECLAIM__.triggerUndo()" class="toast-undo">Undo</button>` : ''}
+      </div>`;
+    el.classList.remove('hidden');
+    toastTimer = setTimeout(() => {
+      el.classList.add('hidden');
+      lastUndo = null;
+    }, 4500);
+  }
+
+  function applyTheme() {
+    const vp = document.getElementById('phone-viewport');
+    vp.classList.remove('phone-theme-obsidian', 'phone-theme-sage', 'phone-theme-daylight');
+    vp.classList.add(`phone-theme-${state.theme}`);
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-theme-btn') === state.theme);
+    });
+  }
+
+  function renderNav() {
+    const items = [
+      { id: 'today', label: 'Today' },
+      { id: 'goals', label: 'Goals' },
+      { id: 'insights', label: 'Insights' },
+      { id: 'me', label: 'Me' }
+    ];
+    document.getElementById('phone-nav').innerHTML = items.map(it => {
+      const active = state.activeTab === it.id;
+      return `
+        <button type="button" data-testid="nav-${it.id}" onclick="window.__RECLAIM__.goTab('${it.id}')" class="nav-btn ${active ? 'active' : ''}">
+          <span class="nav-icon-pill">${ICONS[it.id]}</span>
+          <span>${it.label}</span>
+        </button>`;
+    }).join('');
+  }
+
+  function renderToday(insights) {
+    const tone = TONES[state.tone] || TONES.balanced;
+    const allToday = state.tasks.filter(t => t.bucket === 'today' && t.status !== 'released');
+    const tomorrowTasks = state.tasks.filter(t => t.bucket === 'tomorrow' && t.status !== 'released');
+    const doneCount = allToday.filter(t => t.status === 'done').length;
+    const totalCount = allToday.length;
+    const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+    const todayGpEarned = state.weeklyGp[6] || 0;
+    const totalXp = getTotalXp();
+    const totalGp = getTotalGp();
+    const cap = insights.capacity;
+    const rec = pickEnergyMatchedTask(state);
+
+    let list = allToday;
+    if (state.zeroDayMode) {
+      const anchor = rec || allToday.find(t => t.status !== 'done') || allToday[0];
+      list = anchor ? [anchor] : [];
+    } else if (state.energyFilter !== 'all') {
+      const filtered = allToday.filter(t => t.energy === state.energyFilter);
+      list = filtered.length ? filtered : allToday;
+    }
+
+    const mirrorDoneToday = state.mirrorDoneForDay === state.dayNumber;
+
+    return `
+      <!-- Standing & Momentum Hero -->
+      <section class="p-card-hero col-gap">
+        <div class="row-between">
+          <div style="min-width:0;">
+            <div class="p-label" style="color:var(--p-accent);">Daily Execution</div>
+            <h1 style="font-size:15px;font-weight:800;margin:4px 0 0;line-height:1.3;">${esc(tone.greeting)}</h1>
+            <div class="row-wrap" style="margin-top:8px;">
+              <span class="pill-tag tabular" style="background:var(--p-ok-soft);color:var(--p-ok);">+${todayGpEarned} GP today</span>
+              <span class="tabular" style="font-size:11px;color:var(--p-muted);">${doneCount}/${totalCount} done</span>
+            </div>
+          </div>
+          ${svgRing(pct, 72, 7, pct === 100 ? 'var(--p-ok)' : 'var(--p-accent)', `${pct}%`)}
+        </div>
+        <div class="grid-3" style="padding-top:10px;border-top:1px solid var(--p-border);text-align:center;">
+          <div>
+            <div data-testid="today-standing-xp" class="tabular" style="font-size:14px;font-weight:800;">${totalXp}</div>
+            <div style="font-size:11px;color:var(--p-muted);">Total XP</div>
+          </div>
+          <div>
+            <div data-testid="today-standing-gp" class="tabular" style="font-size:14px;font-weight:800;color:var(--p-ok);">${totalGp}</div>
+            <div style="font-size:11px;color:var(--p-muted);">Goal Pts</div>
+          </div>
+          <div>
+            <div class="tabular" style="font-size:14px;font-weight:800;">${state.daysShownUp}d</div>
+            <div style="font-size:11px;color:var(--p-muted);">Shown Up</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contextual Banners -->
+      ${state.daysAway >= 2 ? `
+        <button type="button" data-testid="absence-banner" onclick="window.__RECLAIM__.openAbsence()" class="p-card row-between" style="text-align:left;background:var(--p-warn-soft);border-color:var(--p-warn);">
+          <div>
+            <div class="p-label" style="color:var(--p-warn);">Away ${state.daysAway} days</div>
+            <div style="font-size:14px;font-weight:800;margin-top:2px;">Where have you been?</div>
+            <div style="font-size:11px;color:var(--p-muted);margin-top:1px;">No XP lost. Tap for 60s Comeback triage.</div>
+          </div>
+          <span class="p-btn-accent" style="padding:7px 12px;font-size:11px;background:var(--p-warn);color:#191203;flex-shrink:0;">Check In</span>
+        </button>
+      ` : ''}
+
+      ${state.zeroDayMode ? `
+        <div data-testid="zero-day-banner" class="p-card row-between" style="background:var(--p-ok-soft);border-color:var(--p-ok);">
+          <div>
+            <div class="p-label" style="color:var(--p-ok);">Zero-Day Rescue Active</div>
+            <div style="font-size:12px;margin-top:2px;">Focus on just 1 small anchor. 0 XP penalty.</div>
+          </div>
+          <button type="button" onclick="window.__RECLAIM__.toggleZeroDay()" class="p-btn-subtle" style="padding:5px 10px;font-size:11px;">Show all</button>
+        </div>
+      ` : ''}
+
+      ${cap.overloaded ? `
+        <div class="p-card" style="background:var(--p-warn-soft);border-color:var(--p-warn);font-size:11px;">
+          <strong style="color:var(--p-warn);">Buffer Guardrail:</strong> ${cap.plannedMin}m planned vs ${cap.usableMin}m usable (${state.bufferPercent}% buffer). Shrink to 10m or move 1 task to Tomorrow.
+        </div>
+      ` : ''}
+
+      <!-- Energy Filter + Recommended Next Action -->
+      <section class="p-card col-gap" style="gap:8px;">
+        <div class="row-between">
+          <span class="p-label">Energy Filter</span>
+          <div class="row-wrap" style="gap:4px;">
+            ${['all', 'low', 'steady', 'deep'].map(e => `
+              <button type="button" onclick="window.__RECLAIM__.setEnergy('${e}')" style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:8px;text-transform:capitalize;${state.energyFilter === e ? 'background:var(--p-accent);color:var(--p-accent-text);' : 'background:var(--p-surface-2);color:var(--p-muted);'}">${e}</button>
+            `).join('')}
+          </div>
+        </div>
+        ${rec ? (() => {
+          const rg = getGoal(rec.goalId);
+          const rcat = rg ? getCategory(rg.categoryId) : getCategory('life');
+          return `
+            <div class="p-card-subtle" style="padding:10px 12px;">
+              <div class="row-between">
+                <span class="p-label" style="color:var(--p-accent);">Recommended Next</span>
+                <span class="tabular" style="font-size:11px;font-weight:700;color:${rcat.color};">+${rec.gp} GP · ${rec.durationMin}m</span>
+              </div>
+              <div style="font-size:13px;font-weight:800;margin-top:3px;">${esc(rec.title)}</div>
+              <div style="font-size:11px;color:var(--p-muted);margin-top:2px;">${rg ? esc(rg.title) : 'Core action'} · ${esc(rec.why)}</div>
+            </div>`;
+        })() : `
+          <div style="font-size:12px;color:var(--p-ok);font-weight:700;">All Today tasks handled — rest or reflect below.</div>
+        `}
+      </section>
+
+      <!-- Task List Header -->
+      <div class="row-between">
+        <span class="p-label">${state.zeroDayMode ? 'Anchor Task' : `Today Tasks (${allToday.length})`}</span>
+        <div class="row-wrap">
+          <button type="button" data-testid="btn-zero-day" onclick="window.__RECLAIM__.toggleZeroDay()" style="font-size:11px;font-weight:600;color:var(--p-muted);padding:4px 6px;">${state.zeroDayMode ? 'Exit Rescue' : 'Zero day?'}</button>
+          <button type="button" data-testid="btn-add-task" onclick="window.__RECLAIM__.openAddTask()" class="p-btn-subtle" style="font-size:11px;padding:5px 10px;display:inline-flex;align-items:center;gap:4px;">${ICONS.plus} Task</button>
+        </div>
+      </div>
+
+      <!-- Connected Task Cards -->
+      <div class="col-gap">
+        ${list.length === 0 ? `
+          <div class="p-card" style="text-align:center;font-size:12px;color:var(--p-muted);">
+            No tasks in Today. Add a task or open Goals to build a plan.
+          </div>
+        ` : list.map(t => {
+          const g = getGoal(t.goalId);
+          const cat = g ? getCategory(g.categoryId) : getCategory('life');
+          const isDone = t.status === 'done';
+          const isMissed = t.status === 'missed';
+          return `
+            <div data-testid="task-card-${t.id}" class="p-card col-gap" style="gap:8px;${isDone ? 'opacity:0.82;' : ''}">
+              <div style="display:flex;align-items:flex-start;gap:10px;">
+                <button type="button" data-testid="task-toggle-${t.id}" onclick="window.__RECLAIM__.toggleTaskDone('${t.id}')" aria-label="Toggle task complete"
+                  style="margin-top:2px;flex-shrink:0;width:22px;height:22px;border-radius:999px;border:2px solid ${cat.color};background:${isDone ? cat.color : 'transparent'};color:#09120E;display:flex;align-items:center;justify-content:center;">
+                  ${isDone ? ICONS.check : ''}
+                </button>
+                <div style="flex:1;min-width:0;">
+                  <div class="row-between" style="align-items:flex-start;">
+                    <span class="${isDone ? 'line-through' : ''}" style="font-size:13px;font-weight:700;line-height:1.3;">${esc(t.title)}</span>
+                    <span class="pill-tag tabular" style="flex-shrink:0;background:${isDone ? 'var(--p-ok-soft)' : 'var(--p-accent-soft)'};color:${isDone ? 'var(--p-ok)' : 'var(--p-accent)'};">+${t.gp} GP</span>
+                  </div>
+                  <div class="row-wrap" style="margin-top:6px;">
+                    ${g ? `<button type="button" onclick="window.__RECLAIM__.openGoalDetail('${g.id}')" class="pill-tag" style="background:var(--p-surface-2);color:${cat.color};"><span style="width:6px;height:6px;border-radius:999px;background:${cat.color};"></span>${esc(cat.name)}</button>` : ''}
+                    ${t.metricDelta > 0 ? `<span class="pill-tag" style="background:var(--p-surface-2);color:var(--p-muted);">→ ${esc(t.metricLabel)}</span>` : ''}
+                    <span class="tabular" style="font-size:11px;color:var(--p-muted);">${t.durationMin}m · ${t.energy}</span>
+                  </div>
+                </div>
+              </div>
+              ${!isDone ? `
+                <div class="row-between" style="padding-left:32px;font-size:11px;">
+                  <span style="color:${isMissed ? 'var(--p-danger)' : 'var(--p-muted)'};">${isMissed ? 'Missed honestly (0 XP lost)' : esc(t.why)}</span>
+                </div>
+                <div class="row-wrap" style="padding-left:32px;gap:6px;">
+                  <button type="button" data-testid="task-shrink-${t.id}" onclick="window.__RECLAIM__.shrinkTask('${t.id}')" class="p-btn-subtle" style="font-size:11px;padding:4px 8px;">10m</button>
+                  <button type="button" data-testid="task-tomorrow-${t.id}" onclick="window.__RECLAIM__.rescheduleTomorrow('${t.id}')" class="p-btn-subtle" style="font-size:11px;padding:4px 8px;">Tomorrow</button>
+                  ${!isMissed ? `<button type="button" data-testid="task-missed-${t.id}" onclick="window.__RECLAIM__.markMissed('${t.id}')" style="font-size:11px;color:var(--p-muted);padding:4px 6px;">Missed</button>` : ''}
+                </div>
+              ` : ''}
+            </div>`;
+        }).join('')}
+      </div>
+
+      ${tomorrowTasks.length > 0 ? `
+        <div class="p-card col-gap" style="gap:6px;">
+          <div class="p-label">Queued for Tomorrow (${tomorrowTasks.length})</div>
+          ${tomorrowTasks.map(t => `
+            <div class="row-between" style="font-size:12px;">
+              <span style="color:var(--p-muted);">${esc(t.title)}</span>
+              <button type="button" onclick="window.__RECLAIM__.pullToToday('${t.id}')" style="font-size:11px;font-weight:700;color:var(--p-accent);">Move to Today</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <!-- Evening Mirror Card -->
+      <button type="button" data-testid="btn-open-mirror" onclick="window.__RECLAIM__.openNightMirror()" class="p-card row-between" style="text-align:left;">
+        <div style="min-width:0;">
+          <div class="p-label" style="color:${mirrorDoneToday ? 'var(--p-ok)' : 'var(--p-accent)'};">${mirrorDoneToday ? 'Evening Mirror · Logged' : 'Evening Mirror · +15 XP'}</div>
+          <div style="font-size:13px;font-weight:800;margin-top:3px;">${mirrorDoneToday ? `Honest check: "${esc(state.mirrorAnswer)}"` : 'Did your actions match who you want to become?'}</div>
+        </div>
+        <span class="p-btn-subtle" style="padding:6px 11px;font-size:11px;flex-shrink:0;">${mirrorDoneToday ? 'Edit' : 'Reflect'}</span>
+      </button>
+    `;
+  }
+
+  function renderGoals() {
+    const filterCats = [{ id: 'all', name: 'All' }, ...CATEGORIES];
+    const filtered = state.goals.filter(g => state.selectedCategory === 'all' || g.categoryId === state.selectedCategory);
+
+    return `
+      <div class="row-between">
+        <div>
+          <h1 style="font-size:18px;font-weight:800;margin:0;">Goals &amp; Plans</h1>
+          <p style="font-size:12px;color:var(--p-muted);margin:2px 0 0;">Tasks feed Goal Points (<code>GP</code>) &amp; metrics live.</p>
+        </div>
+        <button type="button" onclick="window.__RECLAIM__.openPlanBuilder()" class="p-btn-accent" style="font-size:12px;padding:7px 12px;display:inline-flex;align-items:center;gap:4px;">${ICONS.plus} Plan</button>
+      </div>
+
+      <div class="row-wrap" style="gap:6px;">
+        ${filterCats.map(c => `
+          <button type="button" onclick="window.__RECLAIM__.setCategory('${c.id}')" style="font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;${state.selectedCategory === c.id ? 'background:var(--p-accent);color:var(--p-accent-text);' : 'background:var(--p-surface);border:1px solid var(--p-border);color:var(--p-muted);'}">${esc(c.name)}</button>
+        `).join('')}
+      </div>
+
+      <div class="col-gap">
+        ${filtered.length === 0 ? `
+          <div class="p-card" style="text-align:center;font-size:12px;color:var(--p-muted);">
+            No goal in this pillar yet. Build a connected plan above.
+          </div>
+        ` : filtered.map(g => {
+          const cat = getCategory(g.categoryId);
+          const pct = getGoalPct(g);
+          const lv = Math.floor(g.gp / 100) + 1;
+          const linked = state.tasks.filter(t => t.goalId === g.id && t.status !== 'released');
+          const done = linked.filter(t => t.status === 'done').length;
+          return `
+            <button type="button" data-testid="goal-card-${g.id}" onclick="window.__RECLAIM__.openGoalDetail('${g.id}')" class="p-card" style="text-align:left;display:flex;align-items:center;gap:12px;">
+              ${svgRing(pct, 58, 6, cat.color, `${pct}%`)}
+              <div style="flex:1;min-width:0;">
+                <div class="row-between">
+                  <span class="p-label" style="color:${cat.color};">${esc(cat.name)} · LV ${lv}</span>
+                  <span class="tabular" style="font-size:12px;font-weight:800;color:var(--p-ok);">${g.gp} GP</span>
+                </div>
+                <div style="font-size:14px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.title)}</div>
+                <div class="row-between tabular" style="font-size:11px;color:var(--p-muted);margin-top:4px;">
+                  <span>${fmtMetric(g, g.current)} / ${fmtMetric(g, g.target)}</span>
+                  <span>${done}/${linked.length} tasks · ${g.daysLeft}d left</span>
+                </div>
+              </div>
+            </button>`;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderInsights(insights) {
+    const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    const maxGp = Math.max(40, ...state.weeklyGp);
+    const wk = insights.weekly;
+    const nbs = insights.nextBestStep;
+
+    return `
+      <div>
+        <h1 style="font-size:18px;font-weight:800;margin:0;">Insights &amp; Pace</h1>
+        <p style="font-size:12px;color:var(--p-muted);margin:2px 0 0;">Deterministic diagnostics derived live from your goals, metrics &amp; load.</p>
+      </div>
+
+      <!-- Next Best Step -->
+      <section data-testid="insights-next-step" class="p-card-hero col-gap" style="gap:8px;">
+        <div class="p-label" style="color:var(--p-accent);">Next Best Step</div>
+        <div style="font-size:14px;font-weight:800;">${esc(nbs.label)}</div>
+        <div style="font-size:12px;color:var(--p-muted);">${esc(nbs.detail)}</div>
+        <div>
+          <button type="button" onclick="window.__RECLAIM__.runInsightAction('${nbs.action}','${nbs.goalId || ''}','${nbs.categoryId || ''}')" class="p-btn-accent" style="font-size:11px;padding:6px 12px;">${esc(nbs.cta)}</button>
+        </div>
+      </section>
+
+      <!-- 7-Day Momentum Chart -->
+      <section class="p-card col-gap">
+        <div class="row-between" style="align-items:flex-start;">
+          <div>
+            <div class="p-label" style="color:var(--p-accent);">Weekly Goal Points</div>
+            <div class="tabular" style="font-size:24px;font-weight:800;margin-top:2px;">${wk.thisWeekGp} GP</div>
+          </div>
+          <span class="pill-tag tabular" style="background:${wk.delta >= 0 ? 'var(--p-ok-soft)' : 'var(--p-warn-soft)'};color:${wk.delta >= 0 ? 'var(--p-ok)' : 'var(--p-warn)'};">
+            ${wk.delta >= 0 ? `+${wk.delta}` : wk.delta} vs last wk (${wk.trend})
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:105px;padding-top:6px;">
+          ${state.weeklyGp.map((v, i) => {
+            const hPx = Math.max(8, Math.round((v / maxGp) * 58));
+            const isToday = i === 6;
+            return `
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;">
+                <span class="tabular" style="font-size:10px;color:${isToday ? 'var(--p-accent)' : 'var(--p-muted)'};">${v}</span>
+                <div style="width:100%;height:${hPx}px;border-radius:6px;background:${isToday ? 'var(--p-accent)' : 'var(--p-surface-2)'};border:1px solid ${isToday ? 'var(--p-accent)' : 'var(--p-border)'};"></div>
+                <span style="font-size:10px;font-weight:700;color:${isToday ? 'var(--p-text)' : 'var(--p-muted)'};">${days[i]}</span>
+              </div>`;
+          }).join('')}
+        </div>
+      </section>
+
+      <!-- Goal Pace & ETA Diagnostics -->
+      <section data-testid="insights-pace-list" class="p-card col-gap">
+        <div class="p-label">Goal Pace &amp; Projected ETA</div>
+        ${insights.goalDiagnostics.map(d => {
+          const etaLabel = d.status === 'completed'
+            ? 'Goal complete'
+            : d.etaDays !== null ? `ETA ~${d.etaDays}d` : 'No gain logged yet';
+          const statusColor = (d.status === 'ahead' || d.status === 'on_track' || d.status === 'completed')
+            ? 'var(--p-ok)'
+            : d.status === 'off_pace' ? 'var(--p-danger)' : 'var(--p-warn)';
+          return `
+            <button type="button" onclick="window.__RECLAIM__.openGoalDetail('${d.goalId}')" style="text-align:left;padding:8px 10px;border-radius:12px;background:var(--p-surface-2);border:1px solid var(--p-border);display:flex;flex-direction:column;gap:3px;">
+              <div class="row-between">
+                <span style="font-size:12px;font-weight:700;color:${d.color};">${esc(d.categoryName)} · ${esc(d.title)}</span>
+                <span style="font-size:11px;font-weight:700;color:${statusColor};">${esc(d.statusText)}</span>
+              </div>
+              <div class="row-between tabular" style="font-size:11px;color:var(--p-muted);">
+                <span>Rate: ${d.actualRate.toFixed(2)} vs req ${d.reqRate.toFixed(2)} ${esc(d.unit)}/d</span>
+                <span>${esc(etaLabel)}</span>
+              </div>
+            </button>`;
+        }).join('')}
+      </section>
+
+      <!-- 4-Pillar Balance -->
+      <section class="p-card col-gap">
+        <div class="p-label">4-Pillar Balance</div>
+        ${insights.categoryBalance.map(c => `
+          <div style="font-size:11px;">
+            <div class="row-between">
+              <span style="font-weight:700;">${esc(c.name)} ${c.neglected ? '<span style="color:var(--p-warn);">(Needs focus)</span>' : ''}</span>
+              <span class="tabular" style="font-weight:700;color:${c.color};">${c.gp} GP (${c.share}%)</span>
+            </div>
+            <div style="height:7px;border-radius:999px;background:var(--p-surface-2);margin-top:4px;overflow:hidden;">
+              <div style="height:100%;width:${c.share}%;background:${c.color};border-radius:999px;"></div>
+            </div>
+          </div>
+        `).join('')}
+      </section>
+
+      <!-- Friction & Bottlenecks -->
+      <section data-testid="insights-bottlenecks" class="p-card col-gap">
+        <div class="p-label">Friction &amp; Capacity Diagnostics</div>
+        ${insights.bottlenecks.length === 0 ? `
+          <div style="font-size:12px;color:var(--p-ok);">No active bottlenecks — capacity and pillars are balanced.</div>
+        ` : insights.bottlenecks.map(b => `
+          <div class="row-between" style="padding:8px 10px;border-radius:12px;background:var(--p-surface-2);font-size:11px;">
+            <span style="color:var(--p-text);">${esc(b.text)}</span>
+            <button type="button" onclick="window.__RECLAIM__.runInsightAction('${b.action}','${b.goalId || ''}','${b.categoryId || ''}')" style="flex-shrink:0;font-weight:700;color:var(--p-accent);">${esc(b.ctaLabel)}</button>
+          </div>
+        `).join('')}
+      </section>
+    `;
+  }
+
+  function renderMe() {
+    const rank = getGlobalRank();
+    const totalGp = getTotalGp();
+    return `
+      <div>
+        <h1 style="font-size:18px;font-weight:800;margin:0;">Me &amp; Controls</h1>
+        <p style="font-size:12px;color:var(--p-muted);margin:2px 0 0;">Saved on this device only. No account or cloud sync.</p>
+      </div>
+
+      <section class="p-card-hero col-gap">
+        <div class="row-between">
+          <div>
+            <div class="p-label" style="color:var(--p-accent);">Level ${rank.level}</div>
+            <div style="font-size:18px;font-weight:800;margin-top:2px;">${esc(rank.name)}</div>
+            <div style="font-size:11px;color:var(--p-muted);margin-top:2px;">Earned XP is permanent (${state.xpEvents.length} ledger events)</div>
+          </div>
+          ${svgRing(rank.pct, 58, 6, 'var(--p-ok)', `${rank.pct}%`)}
+        </div>
+        <div class="grid-3" style="text-align:center;">
+          <div class="p-card-subtle" style="padding:8px;"><div class="tabular" style="font-size:14px;font-weight:800;">${rank.xp}</div><div style="font-size:11px;color:var(--p-muted);">XP</div></div>
+          <div class="p-card-subtle" style="padding:8px;"><div class="tabular" style="font-size:14px;font-weight:800;color:var(--p-ok);">${totalGp}</div><div style="font-size:11px;color:var(--p-muted);">Goal Pts</div></div>
+          <div class="p-card-subtle" style="padding:8px;"><div class="tabular" style="font-size:14px;font-weight:800;">${state.daysShownUp}</div><div style="font-size:11px;color:var(--p-muted);">Days up</div></div>
+        </div>
+      </section>
+
+      <section class="p-card col-gap">
+        <div class="p-label">Mentor Tone</div>
+        <div class="grid-3">
+          ${Object.keys(TONES).map(k => `
+            <button type="button" onclick="window.__RECLAIM__.setTone('${k}')" style="font-size:12px;font-weight:700;padding:8px;border-radius:10px;${state.tone === k ? 'background:var(--p-accent);color:var(--p-accent-text);' : 'background:var(--p-surface-2);color:var(--p-muted);'}">${TONES[k].label}</button>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="p-card col-gap" style="font-size:12px;">
+        <div class="p-label">Daily Capacity &amp; Buffer</div>
+        <label style="display:block;">
+          <div class="row-between"><span>Daily time budget</span><strong class="tabular">${state.dailyCapacityMin}m</strong></div>
+          <input type="range" min="45" max="240" step="15" value="${state.dailyCapacityMin}" oninput="window.__RECLAIM__.setCapacity(this.value)" style="width:100%;accent-color:var(--p-accent);" />
+        </label>
+        <label style="display:block;">
+          <div class="row-between"><span>Protected buffer</span><strong class="tabular">${state.bufferPercent}%</strong></div>
+          <input type="range" min="10" max="40" step="5" value="${state.bufferPercent}" oninput="window.__RECLAIM__.setBuffer(this.value)" style="width:100%;accent-color:var(--p-accent);" />
+        </label>
+      </section>
+
+      <section class="p-card col-gap" style="font-size:12px;">
+        <div class="p-label">Local Reminder Preview</div>
+        <div class="row-between"><span>Morning check-in</span><strong style="color:var(--p-ok);">8:00 AM (Local)</strong></div>
+        <div class="row-between"><span>Evening Mirror</span><strong style="color:var(--p-ok);">9:30 PM (Local)</strong></div>
+      </section>
+
+      <div class="grid-2">
+        <button type="button" onclick="window.__RECLAIM__.openXpLedger()" class="p-btn-subtle" style="padding:10px;font-size:12px;">XP Ledger (${state.xpEvents.length})</button>
+        <button type="button" onclick="window.__RECLAIM__.exportJson()" class="p-btn-subtle" style="padding:10px;font-size:12px;">Export JSON</button>
+      </div>
+      <div class="grid-2">
+        <button type="button" onclick="window.__RECLAIM__.simulateAbsence(3)" class="p-btn-subtle" style="padding:10px;font-size:12px;color:var(--p-warn);">Simulate 3d Away</button>
+        <button type="button" onclick="window.__RECLAIM__.resetDemo()" class="p-btn-subtle" style="padding:10px;font-size:12px;color:var(--p-danger);">Reset Demo</button>
+      </div>
+    `;
+  }
+
+  function renderOverlay(insights) {
+    const el = document.getElementById('phone-overlay');
+    if (!overlay) {
+      el.classList.add('hidden');
+      el.classList.remove('sheet-backdrop');
+      el.innerHTML = '';
+      return;
+    }
+    el.classList.remove('hidden');
+    const tone = TONES[state.tone] || TONES.balanced;
+
+    if (overlay.type === 'goalDetail') {
+      const g = getGoal(overlay.goalId);
+      if (!g) { overlay = null; renderOverlay(insights); return; }
+      const cat = getCategory(g.categoryId);
+      const pct = getGoalPct(g);
+      const diag = insights.goalDiagnostics.find(d => d.goalId === g.id);
+      const linked = state.tasks.filter(t => t.goalId === g.id && t.status !== 'released');
+
+      el.classList.remove('sheet-backdrop');
+      el.innerHTML = `
+        <div data-testid="goal-detail-modal" style="display:flex;flex-direction:column;height:100%;">
+          <div class="row-between" style="padding:10px 14px;border-bottom:1px solid var(--p-border);flex-shrink:0;">
+            <button type="button" onclick="window.__RECLAIM__.closeOverlay()" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--p-muted);">${ICONS.back} Back</button>
+            <span class="p-label" style="color:${cat.color};">${esc(cat.name)} · ${diag ? esc(diag.statusText) : ''}</span>
+          </div>
+          <div class="phone-screen p-scroll">
+            <div class="p-card-hero" style="display:flex;align-items:center;gap:12px;">
+              ${svgRing(pct, 70, 7, cat.color, `${pct}%`)}
+              <div style="flex:1;min-width:0;">
+                <h2 style="font-size:16px;font-weight:800;margin:0;">${esc(g.title)}</h2>
+                <div class="tabular" style="font-size:12px;font-weight:800;color:var(--p-ok);margin-top:3px;">${g.gp} / ${g.targetGp} GP</div>
+                <div class="tabular" style="font-size:11px;color:var(--p-muted);margin-top:2px;">${fmtMetric(g, g.current)} → ${fmtMetric(g, g.target)} · ${g.daysLeft}d left</div>
+              </div>
+            </div>
+
+            <div class="p-card col-gap" style="gap:6px;">
+              <div class="row-between">
+                <span class="p-label">7-Day Goal Points Trend</span>
+                <span class="tabular" style="font-size:12px;font-weight:800;color:${cat.color};">${g.gp} GP</span>
+              </div>
+              ${svgSparkline(g.history7d, cat.color, 58)}
+            </div>
+
+            <div class="p-card col-gap" style="gap:8px;">
+              <div class="row-between">
+                <span class="p-label">Log Metric Check-In (${esc(g.unit)})</span>
+                <span style="font-size:11px;color:var(--p-muted);">${g.metricGpAwardedDay === state.dayNumber ? 'Today GP claimed' : '+10 GP once/day'}</span>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <input id="gd-metric-val" data-testid="metric-input" type="number" step="${g.unit === 'kg' ? '0.1' : '1'}" value="${g.current}" class="p-input tabular" style="flex:1;" />
+                <button type="button" data-testid="metric-submit-btn" onclick="window.__RECLAIM__.updateGoalMetric('${g.id}')" class="p-btn-accent" style="padding:0 14px;font-size:12px;flex-shrink:0;">Save</button>
+              </div>
+              ${g.metricHistory && g.metricHistory.length ? `
+                <div style="font-size:11px;color:var(--p-muted);">
+                  History: ${g.metricHistory.slice(-3).map(h => `D${h.day}: ${fmtMetric(g, h.value)}`).join(' · ')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="p-card col-gap" style="gap:6px;">
+              <div class="p-label">Milestones (+25 GP · +25 XP once)</div>
+              ${g.milestones.map(ms => `
+                <button type="button" onclick="window.__RECLAIM__.toggleMilestone('${g.id}','${ms.id}')" class="p-card-subtle" style="padding:8px 10px;display:flex;align-items:center;gap:8px;text-align:left;">
+                  <span style="width:18px;height:18px;border-radius:999px;border:2px solid ${ms.done ? cat.color : 'var(--p-border)'};background:${ms.done ? cat.color : 'transparent'};color:#09120E;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${ms.done ? ICONS.check : ''}</span>
+                  <span class="${ms.done ? 'line-through' : ''}" style="font-size:12px;font-weight:600;">${esc(ms.title)}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="col-gap" style="gap:6px;">
+              <div class="row-between">
+                <span class="p-label">Linked Tasks (${linked.length})</span>
+                <button type="button" onclick="window.__RECLAIM__.openAddTask('${g.id}')" style="font-size:12px;font-weight:700;color:${cat.color};">+ Add Task</button>
+              </div>
+              ${linked.map(t => {
+                const isDone = t.status === 'done';
+                return `
+                  <button type="button" onclick="window.__RECLAIM__.toggleTaskDone('${t.id}')" class="p-card row-between" style="text-align:left;">
+                    <span class="${isDone ? 'line-through' : ''}" style="font-size:12px;font-weight:600;">${esc(t.title)}</span>
+                    <span class="tabular" style="font-size:11px;font-weight:700;color:var(--p-ok);">+${t.gp} GP</span>
+                  </button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (overlay.type === 'planBuilder') {
+      const tplId = overlay.templateId;
+      const inp = overlay.inputs;
+      const preview = buildPlanPreview(tplId, inp);
+      const isWeight = tplId === 'weight_loss' || tplId === 'weight_gain';
+      const isMoney = tplId === 'emergency_buffer';
+
+      el.classList.remove('sheet-backdrop');
+      el.innerHTML = `
+        <div data-testid="plan-builder-modal" style="display:flex;flex-direction:column;height:100%;">
+          <div class="row-between" style="padding:10px 14px;border-bottom:1px solid var(--p-border);flex-shrink:0;">
+            <button type="button" onclick="window.__RECLAIM__.closeOverlay()" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--p-muted);">${ICONS.back} Close</button>
+            <span class="p-label" style="color:var(--p-accent);">Built-In Plan Builder</span>
+          </div>
+
+          <div class="phone-screen p-scroll">
+            <div class="p-label">1. Choose Template</div>
+            <div class="grid-2" style="gap:6px;">
+              ${PLAN_TEMPLATES.map(t => {
+                const c = getCategory(t.categoryId);
+                const active = t.id === tplId;
+                return `
+                  <button type="button" data-testid="plan-template-${t.id}" onclick="window.__RECLAIM__.selectPlanTemplate('${t.id}')" class="p-card" style="padding:9px;text-align:left;border-color:${active ? c.color : 'var(--p-border)'};background:${active ? 'var(--p-surface-2)' : 'var(--p-surface)'};">
+                    <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:${c.color};">${esc(c.name)}</div>
+                    <div style="font-size:12px;font-weight:800;margin-top:2px;">${esc(t.name)}</div>
+                  </button>`;
+              }).join('')}
+            </div>
+
+            <div class="p-card col-gap" style="gap:8px;">
+              <div class="p-label">2. Your Inputs</div>
+              <label style="display:block;font-size:11px;">
+                <span style="color:var(--p-muted);">Goal Title</span>
+                <input id="pb-title" type="text" value="${esc(inp.title)}" oninput="window.__RECLAIM__.setPlanField('title', this.value)" class="p-input" style="margin-top:3px;" />
+              </label>
+
+              <div class="grid-2">
+                <label style="display:block;font-size:11px;">
+                  <span style="color:var(--p-muted);">Current (${isWeight ? 'kg' : isMoney ? (inp.currency || '₹') : preview.unit})</span>
+                  <input id="pb-current" data-testid="plan-input-current" type="number" step="${isWeight ? '0.5' : '1'}" value="${inp.current}" oninput="window.__RECLAIM__.setPlanField('current', this.value)" class="p-input tabular" style="margin-top:3px;" />
+                </label>
+                <label style="display:block;font-size:11px;">
+                  <span style="color:var(--p-muted);">Target (${isWeight ? 'kg' : isMoney ? (inp.currency || '₹') : preview.unit})</span>
+                  <input id="pb-target" data-testid="plan-input-target" type="number" step="${isWeight ? '0.5' : '1'}" value="${inp.target}" oninput="window.__RECLAIM__.setPlanField('target', this.value)" class="p-input tabular" style="margin-top:3px;" />
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <label style="display:block;font-size:11px;">
+                  <span style="color:var(--p-muted);">${isMoney ? 'Horizon (months)' : 'Timeline (weeks)'}</span>
+                  <input id="pb-weeks" data-testid="plan-input-weeks" type="number" min="2" max="52" value="${inp.weeks}" oninput="window.__RECLAIM__.setPlanField('weeks', this.value)" class="p-input tabular" style="margin-top:3px;" />
+                </label>
+                <label style="display:block;font-size:11px;">
+                  <span style="color:var(--p-muted);">Daily minutes</span>
+                  <input id="pb-dailymin" type="number" min="10" max="90" value="${inp.dailyMin}" oninput="window.__RECLAIM__.setPlanField('dailyMin', this.value)" class="p-input tabular" style="margin-top:3px;" />
+                </label>
+              </div>
+
+              ${isWeight ? `
+                <label style="display:block;font-size:11px;">
+                  <span style="color:var(--p-muted);">Movement Style</span>
+                  <select onchange="window.__RECLAIM__.setPlanField('style', this.value)" class="p-input" style="margin-top:3px;">
+                    ${['Walking', 'Home Strength', 'Mixed'].map(s => `<option value="${s}" ${inp.style === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </label>
+              ` : isMoney ? `
+                <div class="row-wrap" style="font-size:11px;">
+                  <span style="color:var(--p-muted);">Currency:</span>
+                  ${['₹', '$'].map(c => `<button type="button" onclick="window.__RECLAIM__.setPlanField('currency','${c}')" style="padding:4px 10px;border-radius:8px;font-weight:700;${(inp.currency || '₹') === c ? 'background:var(--p-accent);color:var(--p-accent-text);' : 'background:var(--p-surface-2);color:var(--p-muted);'}">${c}</button>`).join('')}
+                </div>
+              ` : tplId === 'job_search' ? `
+                <label style="display:block;font-size:11px;">
+                  <span style="color:var(--p-muted);">Focus Role</span>
+                  <input type="text" value="${esc(inp.focusRole || '')}" oninput="window.__RECLAIM__.setPlanField('focusRole', this.value)" class="p-input" style="margin-top:3px;" />
+                </label>
+              ` : tplId === 'life_reset' ? `
+                <div class="grid-2">
+                  <label style="display:block;font-size:11px;">
+                    <span style="color:var(--p-muted);">Focus</span>
+                    <select onchange="window.__RECLAIM__.setPlanField('focus', this.value)" class="p-input" style="margin-top:3px;">
+                      ${['Sleep & Mornings', 'Declutter & Focus', 'Screen Reset'].map(s => `<option value="${s}" ${inp.focus === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </label>
+                  <label style="display:block;font-size:11px;">
+                    <span style="color:var(--p-muted);">Window</span>
+                    <select onchange="window.__RECLAIM__.setPlanField('window', this.value)" class="p-input" style="margin-top:3px;">
+                      ${['Morning', 'Evening'].map(w => `<option value="${w}" ${inp.window === w ? 'selected' : ''}>${w}</option>`).join('')}
+                    </select>
+                  </label>
+                </div>
+              ` : `
+                <label style="display:block;font-size:11px;">
+                  <span style="color:var(--p-muted);">Who</span>
+                  <select onchange="window.__RECLAIM__.setPlanField('who', this.value)" class="p-input" style="margin-top:3px;">
+                    ${['Family', 'Partner', 'Close Friends'].map(w => `<option value="${w}" ${inp.who === w ? 'selected' : ''}>${w}</option>`).join('')}
+                  </select>
+                </label>
+              `}
+            </div>
+
+            <div id="pb-live-preview" class="p-card-hero col-gap" style="gap:6px;">
+              ${renderPlanPreviewInner(preview)}
+            </div>
+          </div>
+
+          <div style="padding:12px 14px;border-top:1px solid var(--p-border);background:var(--p-nav);flex-shrink:0;">
+            <button type="button" data-testid="plan-submit-btn" onclick="window.__RECLAIM__.submitPlan()" class="p-btn-accent" style="width:100%;padding:11px;font-size:12px;">Create Goal + Starter Today Tasks</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (overlay.type === 'addTask') {
+      const preGoal = overlay.goalId || (state.goals[0] && state.goals[0].id) || '';
+      el.classList.add('sheet-backdrop');
+      el.innerHTML = `
+        <div class="p-card col-gap" style="border-radius:22px 22px 0 0;border-bottom:none;padding:18px;">
+          <div class="row-between">
+            <strong style="font-size:15px;">Add Connected Task</strong>
+            <button type="button" onclick="window.__RECLAIM__.closeOverlay()" class="p-btn-subtle" style="padding:5px 10px;font-size:11px;">Cancel</button>
+          </div>
+          <input id="nt-title" type="text" placeholder="Task action (e.g. Call recruiter, 20m walk)" class="p-input" />
+          <div class="grid-2">
+            <label style="font-size:11px;">
+              <span style="color:var(--p-muted);">Linked Goal</span>
+              <select id="nt-goal" class="p-input" style="margin-top:3px;">
+                ${state.goals.map(g => `<option value="${g.id}" ${g.id === preGoal ? 'selected' : ''}>${esc(getCategory(g.categoryId).name)}: ${esc(g.title)}</option>`).join('')}
+              </select>
+            </label>
+            <label style="font-size:11px;">
+              <span style="color:var(--p-muted);">GP &amp; XP</span>
+              <select id="nt-gp" class="p-input" style="margin-top:3px;">
+                <option value="10">+10 GP (Easy)</option>
+                <option value="20" selected>+20 GP (Core)</option>
+                <option value="35">+35 GP (Deep)</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label style="font-size:11px;">
+              <span style="color:var(--p-muted);">Metric step on complete</span>
+              <input id="nt-delta" type="number" step="0.1" value="1" class="p-input tabular" style="margin-top:3px;" />
+            </label>
+            <label style="font-size:11px;">
+              <span style="color:var(--p-muted);">Energy / Duration</span>
+              <select id="nt-energy" class="p-input" style="margin-top:3px;">
+                <option value="low">Low (10m)</option>
+                <option value="steady" selected>Steady (25m)</option>
+                <option value="deep">Deep (45m)</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" onclick="window.__RECLAIM__.submitAddTask()" class="p-btn-accent" style="padding:11px;font-size:12px;">Link Task to Today</button>
+        </div>`;
+      return;
+    }
+
+    if (overlay.type === 'absence') {
+      const d = state.daysAway || 3;
+      const step = overlay.step || 1;
+      const triageList = state.tasks.filter(t => (t.bucket === 'today' || t.bucket === 'overdue') && t.status !== 'done' && t.status !== 'released');
+      const anchorCandidates = state.tasks.filter(t => t.bucket === 'today' && t.status !== 'done' && t.status !== 'released');
+      if (step === 3 && anchorCandidates.length === 0) {
+        const rescueId = nextId('t');
+        const fallbackGoal = state.goals[0];
+        const rescueTask = {
+          id: rescueId,
+          goalId: fallbackGoal ? fallbackGoal.id : '',
+          title: 'Zero-Day Rescue: 1 tiny check-in',
+          why: 'Created gently so restarting is effortless.',
+          gp: 10,
+          xp: 10,
+          metricDelta: 0,
+          metricLabel: 'Rescue GP',
+          durationMin: 5,
+          energy: 'low',
+          bucket: 'today',
+          status: 'pending',
+          isAnchor: true
+        };
+        state.tasks.unshift(rescueTask);
+        anchorCandidates.push(rescueTask);
+        overlay.anchorId = rescueId;
+      }
+      if (step === 3 && (!overlay.anchorId || !anchorCandidates.some(t => t.id === overlay.anchorId))) {
+        overlay.anchorId = anchorCandidates[0].id;
+      }
+
+      el.classList.remove('sheet-backdrop');
+      el.innerHTML = `
+        <div data-testid="absence-wizard" style="display:flex;flex-direction:column;height:100%;">
+          <div class="row-between" style="padding:10px 14px;border-bottom:1px solid var(--p-border);flex-shrink:0;">
+            <span class="p-label" style="color:var(--p-warn);">Comeback Wizard · Step ${step}/3</span>
+            <button type="button" onclick="window.__RECLAIM__.closeOverlay()" class="p-btn-subtle" style="padding:4px 10px;font-size:11px;">Later</button>
+          </div>
+
+          <div class="phone-screen p-scroll">
+            ${step === 1 ? `
+              <div class="p-card-hero col-gap" style="gap:6px;">
+                <div class="p-label" style="color:var(--p-warn);">${d} days away</div>
+                <h2 style="font-size:20px;font-weight:800;margin:0;">Where have you been?</h2>
+                <p style="font-size:12px;color:var(--p-muted);margin:0;">${esc(tone.absence(d))}</p>
+                <div style="font-size:11px;font-weight:700;color:var(--p-ok);margin-top:4px;">Your ${getTotalXp()} XP is untouched — 0 penalty.</div>
+              </div>
+
+              <div class="p-card col-gap" style="gap:6px;">
+                <div class="p-label">Where You Stand</div>
+                ${state.goals.map(g => `
+                  <div class="row-between" style="font-size:12px;">
+                    <span>${esc(g.title)}</span>
+                    <strong class="tabular" style="color:${getCategory(g.categoryId).color};">${getGoalPct(g)}% · ${g.gp} GP</strong>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="p-label">Honest Check-In</div>
+              <div class="grid-2">
+                ${COMEBACK_REASONS.map((r, idx) => `
+                  <button type="button" data-testid="absence-reason-${idx}" onclick="window.__RECLAIM__.pickAbsenceReason('${esc(r)}')" class="p-card" style="text-align:left;padding:10px;font-size:12px;font-weight:700;border-color:${overlay.reason === r ? 'var(--p-accent)' : 'var(--p-border)'};background:${overlay.reason === r ? 'var(--p-accent-soft)' : 'var(--p-surface)'};">${esc(r)}</button>
+                `).join('')}
+              </div>
+            ` : step === 2 ? `
+              <div>
+                <h2 style="font-size:17px;font-weight:800;margin:0;">Backlog Triage (0 XP Penalty)</h2>
+                <p style="font-size:12px;color:var(--p-muted);margin:3px 0 0;">Shrink, move to Tomorrow, or release unfinished tasks cleanly.</p>
+              </div>
+              <div class="col-gap">
+                ${triageList.length === 0 ? `
+                  <div class="p-card" style="font-size:12px;color:var(--p-ok);">Your backlog is already clear. Proceed to choose 1 anchor.</div>
+                ` : triageList.map(t => `
+                  <div class="p-card col-gap" style="gap:8px;">
+                    <div class="row-between">
+                      <strong style="font-size:12px;">${esc(t.title)}</strong>
+                      <span class="tabular" style="font-size:11px;color:var(--p-muted);">${t.durationMin}m · ${t.bucket}</span>
+                    </div>
+                    <div class="grid-3">
+                      <button type="button" data-testid="comeback-triage-${t.id}-shrink" onclick="window.__RECLAIM__.triageTask('${t.id}','shrink')" class="p-btn-subtle" style="padding:6px;font-size:11px;">Shrink 10m</button>
+                      <button type="button" data-testid="comeback-triage-${t.id}-tomorrow" onclick="window.__RECLAIM__.triageTask('${t.id}','tomorrow')" class="p-btn-subtle" style="padding:6px;font-size:11px;">Tomorrow</button>
+                      <button type="button" data-testid="comeback-triage-${t.id}-release" onclick="window.__RECLAIM__.triageTask('${t.id}','release')" class="p-btn-subtle" style="padding:6px;font-size:11px;color:var(--p-muted);">Release</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div>
+                <h2 style="font-size:17px;font-weight:800;margin:0;">Pick 1 Zero-Day Rescue Anchor</h2>
+                <p style="font-size:12px;color:var(--p-muted);margin:3px 0 0;">Just one small kept promise restarts momentum (+10 XP once today).</p>
+              </div>
+              <div class="col-gap">
+                ${anchorCandidates.map(t => `
+                  <button type="button" data-testid="comeback-anchor-${t.id}" onclick="window.__RECLAIM__.pickAnchor('${t.id}')" class="p-card row-between" style="text-align:left;border-color:${overlay.anchorId === t.id ? 'var(--p-ok)' : 'var(--p-border)'};background:${overlay.anchorId === t.id ? 'var(--p-ok-soft)' : 'var(--p-surface)'};">
+                    <div>
+                      <div style="font-size:13px;font-weight:800;">${esc(t.title)}</div>
+                      <div style="font-size:11px;color:var(--p-muted);">${t.durationMin}m · +${t.gp} GP</div>
+                    </div>
+                    <span style="font-size:11px;font-weight:700;color:var(--p-ok);">${overlay.anchorId === t.id ? 'Selected' : 'Pick'}</span>
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <div style="padding:12px 14px;border-top:1px solid var(--p-border);background:var(--p-nav);flex-shrink:0;">
+            ${step < 3
+              ? `<button type="button" data-testid="comeback-next-btn" onclick="window.__RECLAIM__.comebackNext()" class="p-btn-accent" style="width:100%;padding:11px;font-size:12px;">${step === 1 ? 'Next: Triage Backlog' : 'Next: Pick Rescue Anchor'}</button>`
+              : `<button type="button" data-testid="comeback-finish-btn" onclick="window.__RECLAIM__.finishComeback()" class="p-btn-accent" style="width:100%;padding:11px;font-size:12px;">Activate Zero-Day Rescue (+10 XP)</button>`}
+          </div>
+        </div>`;
+      return;
+    }
+
+    if (overlay.type === 'nightMirror') {
+      el.classList.add('sheet-backdrop');
+      el.innerHTML = `
+        <div data-testid="mirror-modal" class="p-card col-gap" style="border-radius:22px 22px 0 0;border-bottom:none;padding:18px;">
+          <div class="row-between">
+            <span class="p-label" style="color:var(--p-accent);">Evening Mirror</span>
+            <button type="button" onclick="window.__RECLAIM__.closeOverlay()" class="p-btn-subtle" style="padding:5px 10px;font-size:11px;">Close</button>
+          </div>
+          <h2 style="font-size:17px;font-weight:800;margin:0;line-height:1.3;">${esc(tone.mirror)}</h2>
+          <div class="grid-3">
+            ${['Yes', 'Partly', 'No'].map(a => `
+              <button type="button" data-testid="mirror-answer-${a}" onclick="window.__RECLAIM__.selectMirror('${a}')" style="padding:10px;border-radius:12px;font-size:12px;font-weight:700;${overlay.answer === a ? 'background:var(--p-accent);color:var(--p-accent-text);' : 'background:var(--p-surface-2);color:var(--p-muted);'}">${a}</button>
+            `).join('')}
+          </div>
+          <input id="nm-note" data-testid="mirror-note-input" type="text" value="${esc(overlay.note || '')}" placeholder="One honest line about today..." class="p-input" />
+          <button type="button" data-testid="mirror-submit-btn" onclick="window.__RECLAIM__.saveMirror()" class="p-btn-accent" style="padding:11px;font-size:12px;">${state.mirrorDoneForDay === state.dayNumber ? 'Update Reflection' : 'Save Reflection (+15 XP)'}</button>
+        </div>`;
+      return;
+    }
+
+    if (overlay.type === 'xpLedger') {
+      el.classList.remove('sheet-backdrop');
+      el.innerHTML = `
+        <div style="display:flex;flex-direction:column;height:100%;">
+          <div class="row-between" style="padding:10px 14px;border-bottom:1px solid var(--p-border);flex-shrink:0;">
+            <button type="button" onclick="window.__RECLAIM__.closeOverlay()" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--p-muted);">${ICONS.back} Back</button>
+            <span class="p-label" style="color:var(--p-ok);">Idempotent XP Ledger (${getTotalXp()} XP)</span>
+          </div>
+          <div class="phone-screen p-scroll">
+            <div style="font-size:11px;color:var(--p-muted);">Append-only ledger keyed by unique <code>eventKey</code>. Earned XP is never subtracted or duplicated.</div>
+            ${state.xpEvents.map(ev => `
+              <div class="p-card row-between" style="padding:10px 12px;font-size:12px;">
+                <div style="min-width:0;">
+                  <div style="font-weight:700;">${esc(ev.label)}</div>
+                  <div style="font-size:10px;color:var(--p-muted);font-family:var(--font-mono);">${esc(ev.eventKey)} · Day ${ev.day}</div>
+                </div>
+                <span class="tabular" style="font-weight:800;color:var(--p-ok);flex-shrink:0;">+${ev.points}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+  }
+
+  function renderPlanPreviewInner(preview) {
+    const cat = getCategory(preview.categoryId);
+    if (preview.errors.length > 0) {
+      return `
+        <div data-testid="plan-pace-warning" style="font-size:12px;color:var(--p-danger);font-weight:700;">
+          ${preview.errors.map(e => `<div>• ${esc(e)}</div>`).join('')}
+        </div>`;
+    }
+    return `
+      <div class="row-between">
+        <span class="p-label" style="color:${cat.color};">Auto-Calculated Pace</span>
+        <strong class="tabular" style="font-size:12px;">${esc(preview.paceText)}</strong>
+      </div>
+      ${preview.unsafe ? `
+        <div data-testid="plan-pace-warning" style="padding:8px 10px;border-radius:10px;background:var(--p-warn-soft);border:1px solid var(--p-warn);font-size:11px;display:flex;flex-direction:column;gap:6px;">
+          <span style="color:var(--p-warn);font-weight:700;">${esc(preview.warningText)}</span>
+          <button type="button" data-testid="plan-use-safer-pace" onclick="window.__RECLAIM__.useSaferPace(${preview.recommendedWeeks})" style="align-self:flex-start;padding:5px 10px;border-radius:8px;background:var(--p-warn);color:#191203;font-size:11px;font-weight:800;">Use Safer ${preview.recommendedWeeks}-Week Pace</button>
+        </div>
+      ` : ''}
+      <div style="font-size:11px;color:var(--p-muted);">
+        <strong>Milestones:</strong> ${preview.milestones.map(m => esc(m)).join(' · ')}
+      </div>
+      <div style="font-size:11px;color:var(--p-muted);">
+        <strong>Starter Today Tasks (${preview.tasks.length}):</strong> ${preview.tasks.map(t => `${esc(t.title)} (+${t.gp} GP)`).join(' · ')}
+      </div>
+      ${preview.disclaimer ? `<div style="font-size:10px;color:var(--p-muted);">${esc(preview.disclaimer)}</div>` : ''}
+    `;
+  }
+
+  function renderBench(insights) {
+    document.getElementById('live-goal-bars').innerHTML = state.goals.map(g => {
+      const cat = getCategory(g.categoryId);
+      const pct = getGoalPct(g);
+      return `
+        <button type="button" onclick="window.__RECLAIM__.openGoalDetail('${g.id}')" class="bench-tile">
+          <div class="bench-tile-title">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(cat.name)}: ${esc(g.title)}</span>
+            <span class="tabular" style="color:${cat.color};flex-shrink:0;">${g.gp} GP</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${cat.color};"></div></div>
+          <div class="row-between tabular" style="font-size:11px;color:var(--muted);">
+            <span>${fmtMetric(g, g.current)} / ${fmtMetric(g, g.target)}</span>
+            <span>${pct}%</span>
+          </div>
+        </button>`;
+    }).join('');
+
+    const nbs = insights.nextBestStep;
+    const paceSummary = insights.goalDiagnostics.map(d => `${d.categoryName}: ${d.statusText}`).join(' · ');
+    document.getElementById('live-insights-readout').innerHTML = `
+      <div class="bench-tile-title">
+        <span>Live Insights Readout</span>
+        <span style="font-size:11px;color:var(--accent);">Next: ${esc(nbs.label)}</span>
+      </div>
+      <p class="bench-tile-desc">${esc(paceSummary)}</p>
+    `;
+
+    document.getElementById('last-sync-event').textContent = state.lastSyncText;
+    document.getElementById('bench-day-badge').textContent = `Day ${state.dayNumber} → ${state.dayNumber + 1}`;
+
+    document.getElementById('tone-selector').innerHTML = Object.keys(TONES).map(k => `
+      <button type="button" onclick="window.__RECLAIM__.setTone('${k}')" style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;border:1px solid ${state.tone === k ? 'var(--accent)' : 'var(--border)'};background:${state.tone === k ? 'var(--accent)' : 'var(--bg)'};color:${state.tone === k ? 'var(--accent-ink)' : 'var(--muted)'};">${TONES[k].label}</button>
+    `).join('');
+    document.getElementById('tone-sample').textContent = `Tone Preview (${TONES[state.tone].label}): "${TONES[state.tone].absence(3)}"`;
+  }
+
+  function render() {
+    applyTheme();
+    const insights = computeInsights(state);
+    document.getElementById('hdr-day').textContent = state.dayNumber;
+    document.getElementById('hdr-xp').textContent = `${getTotalXp()} XP`;
+    document.getElementById('hdr-gp').textContent = `${getTotalGp()} GP`;
+
+    renderNav();
+    const screen = document.getElementById('phone-screen');
+    if (state.activeTab === 'today') screen.innerHTML = renderToday(insights);
+    else if (state.activeTab === 'goals') screen.innerHTML = renderGoals();
+    else if (state.activeTab === 'insights') screen.innerHTML = renderInsights(insights);
+    else screen.innerHTML = renderMe();
+
+    renderOverlay(insights);
+    renderBench(insights);
+    saveState();
+  }
+
+  function revertTaskEffects(t) {
+    const g = getGoal(t.goalId);
+    t.status = 'pending';
+    const targetDay = t.lastRewardedAtDay || state.dayNumber;
+    if (t.bucket === 'archive') {
+      t.bucket = (t.lastRewardedAtDay === state.dayNumber) ? 'today' : 'overdue';
+    }
+    if (g) {
+      g.gp = Math.max(0, g.gp - t.gp);
+      g.history7d[g.history7d.length - 1] = g.gp;
+      if (t.metricDelta !== 0) {
+        const hasManual = Array.isArray(g.metricHistory) && g.metricHistory.some(e => e.day >= targetDay && e.source === 'manual');
+        if (!hasManual) {
+          const step = g.direction === 'down' ? -Math.abs(t.metricDelta) : t.metricDelta;
+          const reverted = clampMetric(g, g.current - step);
+          g.current = reverted;
+          revertTaskMetricHistory(g, reverted, targetDay);
+        }
+      }
+    }
+    if (t.lastRewardedAtDay === state.dayNumber) {
+      state.weeklyGp[6] = Math.max(0, (state.weeklyGp[6] || 0) - t.gp);
+    }
+  }
+
+  const api = {
+    getState() { return JSON.parse(JSON.stringify(state)); },
+    getInsights() { return computeInsights(state); },
+    getTotalXp() { return getTotalXp(); },
+    getTotalGp() { return getTotalGp(); },
+    goTab(tab) { state.activeTab = tab; overlay = null; render(); },
+    setTheme(t) { if (['obsidian', 'sage', 'daylight'].includes(t)) { state.theme = t; render(); } },
+    setTone(t) { if (TONES[t]) { state.tone = t; render(); } },
+    setEnergy(e) { if (['all', 'low', 'steady', 'deep'].includes(e)) { state.energyFilter = e; render(); } },
+    setCategory(c) { state.selectedCategory = c; render(); },
+    setCapacity(v) { state.dailyCapacityMin = clamp(Number(v) || 120, 45, 240); render(); },
+    setBuffer(v) { state.bufferPercent = clamp(Number(v) || 20, 10, 40); render(); },
+    closeOverlay() { overlay = null; render(); },
+    toggleZeroDay() { state.zeroDayMode = !state.zeroDayMode; render(); },
+
+    triggerUndo() {
+      if (lastUndo) {
+        lastUndo();
+        lastUndo = null;
+        document.getElementById('phone-toast').classList.add('hidden');
+        render();
+      }
+    },
+
+    toggleTaskDone(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      const g = getGoal(t.goalId);
+      const wasDone = t.status === 'done';
+
+      if (!wasDone) {
+        t.status = 'done';
+        t.bucket = 'today';
+        t.lastRewardedAtDay = state.dayNumber;
+        state.weeklyGp[6] = (state.weeklyGp[6] || 0) + t.gp;
+
+        if (g) {
+          g.gp += t.gp;
+          g.history7d[g.history7d.length - 1] = g.gp;
+          if (t.metricDelta !== 0) {
+            const prevVal = g.current;
+            const step = g.direction === 'down' ? -Math.abs(t.metricDelta) : t.metricDelta;
+            g.current = clampMetric(g, prevVal + step);
+            upsertTaskMetricHistory(g, prevVal, g.current);
+          }
+        }
+
+        markShownUpToday();
+        const xpAdded = awardXpOnce(`task:${t.id}:xp`, `Completed: ${t.title}`, 'Task', t.xp);
+
+        const todayTasks = state.tasks.filter(x => x.bucket === 'today' && x.status !== 'released');
+        if (todayTasks.length > 0 && todayTasks.every(x => x.status === 'done')) {
+          awardXpOnce(`daily:all:${state.dayNumber}`, 'All Today tasks completed', 'Task', 20);
+        }
+
+        const cat = g ? getCategory(g.categoryId) : getCategory('life');
+        state.events.unshift({
+          id: nextId('ev'),
+          label: `Completed: ${t.title}`,
+          meta: `${cat.name} · +${t.gp} GP${xpAdded ? ` · +${t.xp} XP` : ''}`,
+          color: cat.color
+        });
+        state.lastSyncText = `Completed "${t.title}" → +${t.gp} GP to "${g ? g.title : 'Goal'}"${xpAdded ? `, +${t.xp} XP` : ' (XP already earned)'}.`;
+
+        showToast(`Done! +${t.gp} GP${xpAdded ? ` · +${t.xp} XP` : ''}`, () => {
+          revertTaskEffects(t);
+          state.lastSyncText = `Undid "${t.title}" — reverted -${t.gp} GP & metric. Earned XP (${getTotalXp()}) preserved.`;
+        });
+      } else {
+        revertTaskEffects(t);
+        state.lastSyncText = `Unchecked "${t.title}" — reverted -${t.gp} GP & metric. Earned XP (${getTotalXp()}) preserved.`;
+        showToast(`Unchecked · -${t.gp} GP (XP kept)`);
+      }
+      render();
+    },
+
+    completeTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t && t.status !== 'done') api.toggleTaskDone(id);
+    },
+
+    shrinkTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t || t.status === 'done') return;
+      t.durationMin = Math.min(10, t.durationMin);
+      t.energy = 'low';
+      if (!t.title.startsWith('10m starter:')) t.title = `10m starter: ${t.title}`;
+      state.lastSyncText = `Shrunk "${t.title}" to ${t.durationMin}m (low energy, 0 XP penalty).`;
+      showToast('Shrunk to 10m starter step. 0 XP penalty.');
+      render();
+    },
+
+    rescheduleTomorrow(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t || t.status === 'done') return;
+      t.bucket = 'tomorrow';
+      t.status = 'pending';
+      state.lastSyncText = `Moved "${t.title}" to Tomorrow (0 XP penalty).`;
+      showToast('Moved to Tomorrow. 0 XP penalty.');
+      render();
+    },
+
+    pullToToday(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.bucket = 'today';
+      t.status = 'pending';
+      showToast('Moved back to Today.');
+      render();
+    },
+
+    markMissed(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t || t.status === 'done') return;
+      t.status = 'missed';
+      state.events.unshift({ id: nextId('ev'), label: `Missed honestly: ${t.title}`, meta: '0 XP lost', color: '#F5B544' });
+      state.lastSyncText = `Logged "${t.title}" as missed honestly — 0 XP lost.`;
+      showToast('Logged honestly. Earned XP is safe.');
+      render();
+    },
+
+    openGoalDetail(id) {
+      state.activeTab = 'goals';
+      overlay = { type: 'goalDetail', goalId: id };
+      render();
+    },
+
+    updateGoalMetric(goalId, explicitVal) {
+      const g = getGoal(goalId);
+      if (!g) return;
+      const inputEl = document.getElementById('gd-metric-val');
+      const raw = explicitVal !== undefined ? explicitVal : (inputEl ? inputEl.value : g.current);
+      const val = Number(raw);
+      if (!Number.isFinite(val)) { showToast('Enter a valid number.'); return; }
+      if (g.unit === 'kg' && (val < 25 || val > 300)) { showToast('Weight must be 25–300 kg.'); return; }
+      if (g.unit !== 'kg' && val < 0) { showToast('Metric cannot be negative.'); return; }
+
+      const cleanVal = g.unit === 'kg' ? round1(val) : Math.round(val);
+      g.current = cleanVal;
+
+      if (!Array.isArray(g.metricHistory)) g.metricHistory = [];
+      const existingIdx = g.metricHistory.findIndex(e => e.day === state.dayNumber);
+      const entry = { day: state.dayNumber, value: cleanVal, source: 'manual' };
+      if (existingIdx >= 0) g.metricHistory[existingIdx] = entry;
+      else g.metricHistory.push(entry);
+
+      let gpAwarded = 0;
+      if (g.metricGpAwardedDay !== state.dayNumber) {
+        g.metricGpAwardedDay = state.dayNumber;
+        g.gp += 10;
+        g.history7d[g.history7d.length - 1] = g.gp;
+        state.weeklyGp[6] = (state.weeklyGp[6] || 0) + 10;
+        gpAwarded = 10;
+        awardXpOnce(`metric:${g.id}:day:${state.dayNumber}`, `Check-in: ${g.title}`, 'CheckIn', 10);
+      }
+
+      const cat = getCategory(g.categoryId);
+      state.events.unshift({
+        id: nextId('ev'),
+        label: `Logged ${g.title}: ${fmtMetric(g, cleanVal)}`,
+        meta: gpAwarded ? `${cat.name} · +10 GP` : `${cat.name} · Updated`,
+        color: cat.color
+      });
+      state.lastSyncText = `Metric updated on "${g.title}" (${fmtMetric(g, cleanVal)})${gpAwarded ? ' → +10 GP & +10 XP awarded.' : ' (today check-in GP already awarded).'}`;
+      showToast(gpAwarded ? `Saved ${fmtMetric(g, cleanVal)} · +10 GP!` : `Updated ${fmtMetric(g, cleanVal)}.`);
+      render();
+    },
+
+    toggleMilestone(goalId, msId) {
+      const g = getGoal(goalId);
+      if (!g) return;
+      const ms = g.milestones.find(m => m.id === msId);
+      if (!ms) return;
+      if (!ms.done) {
+        ms.done = true;
+        ms.lastRewardedAtDay = state.dayNumber;
+        g.gp += 25;
+        g.history7d[g.history7d.length - 1] = g.gp;
+        state.weeklyGp[6] = (state.weeklyGp[6] || 0) + 25;
+        awardXpOnce(`ms:${ms.id}:xp`, `Milestone: ${ms.title}`, 'Milestone', 25);
+        showToast('Milestone complete! +25 GP');
+      } else {
+        ms.done = false;
+        g.gp = Math.max(0, g.gp - 25);
+        g.history7d[g.history7d.length - 1] = g.gp;
+        if (ms.lastRewardedAtDay === state.dayNumber) {
+          state.weeklyGp[6] = Math.max(0, (state.weeklyGp[6] || 0) - 25);
+        }
+        showToast('Milestone unchecked · -25 GP (XP kept)');
+      }
+      render();
+    },
+
+    openAddTask(goalId) {
+      overlay = { type: 'addTask', goalId: goalId || null };
+      render();
+    },
+
+    submitAddTask() {
+      const titleEl = document.getElementById('nt-title');
+      const title = (titleEl && titleEl.value || '').trim();
+      if (!title) { showToast('Enter a task action title.'); return; }
+      const goalId = document.getElementById('nt-goal').value;
+      const gp = Number(document.getElementById('nt-gp').value) || 20;
+      const delta = Math.max(0, Number(document.getElementById('nt-delta').value) || 0);
+      const energy = document.getElementById('nt-energy').value || 'steady';
+      const durationMin = energy === 'low' ? 10 : energy === 'steady' ? 25 : 45;
+      const g = getGoal(goalId);
+      const sign = g && g.direction === 'down' ? '-' : '+';
+      const metricLabel = delta > 0 && g
+        ? (g.unit === '₹' || g.unit === '$' ? `${sign}${g.unit}${delta}` : `${sign}${delta} ${g.unit}`)
+        : `${g ? getCategory(g.categoryId).name : 'Goal'} GP`;
+
+      state.tasks.unshift({
+        id: nextId('t'),
+        goalId,
+        title,
+        why: 'Linked directly to your goal.',
+        gp,
+        xp: gp,
+        metricDelta: delta,
+        metricLabel,
+        durationMin,
+        energy,
+        bucket: 'today',
+        status: 'pending',
+        isAnchor: false
+      });
+      overlay = overlay && overlay.goalId ? { type: 'goalDetail', goalId } : null;
+      showToast(`Task added (+${gp} GP).`);
+      render();
+    },
+
+    openPlanBuilder(tplId) {
+      const tpl = PLAN_TEMPLATES.find(t => t.id === tplId) || PLAN_TEMPLATES[0];
+      state.activeTab = 'goals';
+      overlay = { type: 'planBuilder', templateId: tpl.id, inputs: { ...tpl.defaults } };
+      render();
+    },
+
+    selectPlanTemplate(tplId) {
+      const tpl = PLAN_TEMPLATES.find(t => t.id === tplId);
+      if (!tpl || !overlay || overlay.type !== 'planBuilder') return;
+      overlay.templateId = tpl.id;
+      overlay.inputs = { ...tpl.defaults };
+      render();
+    },
+
+    setPlanField(field, val) {
+      if (!overlay || overlay.type !== 'planBuilder') return;
+      overlay.inputs[field] = val;
+      if (field === 'currency') { render(); return; }
+      const box = document.getElementById('pb-live-preview');
+      if (box) {
+        const preview = buildPlanPreview(overlay.templateId, overlay.inputs);
+        box.innerHTML = renderPlanPreviewInner(preview);
+      }
+    },
+
+    useSaferPace(weeks) {
+      if (!overlay || overlay.type !== 'planBuilder') return;
+      overlay.inputs.weeks = weeks;
+      render();
+    },
+
+    submitPlan() {
+      if (!overlay || overlay.type !== 'planBuilder') return;
+      const preview = buildPlanPreview(overlay.templateId, overlay.inputs);
+      if (preview.errors.length > 0) {
+        showToast(preview.errors[0]);
+        return;
+      }
+      const gid = nextId('g');
+      const goal = {
+        id: gid,
+        templateId: preview.tpl.id,
+        categoryId: preview.categoryId,
+        title: preview.title,
+        why: preview.why,
+        gp: 0,
+        targetGp: 220,
+        start: preview.start,
+        current: preview.start,
+        target: preview.target,
+        unit: preview.unit,
+        direction: preview.direction,
+        startDay: state.dayNumber,
+        targetDays: preview.targetDays,
+        daysLeft: preview.targetDays,
+        metricGpAwardedDay: null,
+        milestones: preview.milestones.map(m => ({ id: nextId('ms'), title: m, done: false })),
+        history7d: [0, 0, 0, 0, 0, 0, 0],
+        metricHistory: [{ day: state.dayNumber, value: preview.start, source: 'manual' }]
+      };
+      state.goals.unshift(goal);
+
+      const newTasks = preview.tasks.map((tk, idx) => ({
+        id: nextId('t'),
+        goalId: gid,
+        title: tk.title,
+        why: `Starter step for ${preview.title}`,
+        gp: tk.gp,
+        xp: tk.xp,
+        metricDelta: tk.metricDelta,
+        metricLabel: tk.metricLabel,
+        durationMin: tk.durationMin,
+        energy: tk.energy,
+        bucket: 'today',
+        status: 'pending',
+        isAnchor: idx === 0
+      }));
+      state.tasks.unshift(...newTasks);
+      state.events.unshift({
+        id: nextId('ev'),
+        label: `Built plan: ${preview.title}`,
+        meta: `${getCategory(preview.categoryId).name} · ${newTasks.length} tasks`,
+        color: getCategory(preview.categoryId).color
+      });
+      state.lastSyncText = `Created "${preview.title}" with ${goal.milestones.length} milestones & ${newTasks.length} Today tasks.`;
+      overlay = { type: 'goalDetail', goalId: gid };
+      showToast('Connected Goal + starter Today tasks created!');
+      render();
+    },
+
+    simulateAbsence(days) {
+      state.daysAway = Math.max(2, Number(days) || 3);
+      state.activeTab = 'today';
+      overlay = { type: 'absence', step: 1, reason: COMEBACK_REASONS[0], anchorId: null };
+      render();
+    },
+
+    openAbsence() {
+      overlay = { type: 'absence', step: 1, reason: COMEBACK_REASONS[0], anchorId: null };
+      render();
+    },
+
+    pickAbsenceReason(reason) {
+      if (!overlay || overlay.type !== 'absence') return;
+      overlay.reason = reason;
+      render();
+    },
+
+    comebackNext() {
+      if (!overlay || overlay.type !== 'absence') return;
+      overlay.step = Math.min(3, (overlay.step || 1) + 1);
+      render();
+    },
+
+    triageTask(id, action) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      if (action === 'shrink') {
+        t.bucket = 'today';
+        t.status = 'pending';
+        t.durationMin = Math.min(10, t.durationMin);
+        t.energy = 'low';
+        if (!t.title.startsWith('10m starter:')) t.title = `10m starter: ${t.title}`;
+      } else if (action === 'tomorrow') {
+        t.bucket = 'tomorrow';
+        t.status = 'pending';
+      } else if (action === 'release') {
+        t.status = 'released';
+        t.bucket = 'archive';
+      }
+      render();
+    },
+
+    pickAnchor(id) {
+      if (!overlay || overlay.type !== 'absence') return;
+      overlay.anchorId = id;
+      render();
+    },
+
+    finishComeback() {
+      if (!overlay || overlay.type !== 'absence') return;
+      const d = state.daysAway || 3;
+      const anchorId = overlay.anchorId;
+      state.tasks.forEach(t => { t.isAnchor = (t.id === anchorId); });
+      state.daysAway = 0;
+      state.zeroDayMode = true;
+      state.energyFilter = 'low';
+      markShownUpToday();
+      const awarded = awardXpOnce(`comeback:day:${state.dayNumber}`, `Returned after ${d}d (${overlay.reason || 'Reset'})`, 'Comeback', 10);
+      state.events.unshift({
+        id: nextId('ev'),
+        label: `Comeback after ${d}d: ${overlay.reason || 'Reset'}`,
+        meta: awarded ? '+10 XP · 0 penalty' : '0 penalty',
+        color: '#3DD598'
+      });
+      state.lastSyncText = `Comeback complete — Zero-Day Rescue active with 1 anchor task${awarded ? ' (+10 XP)' : ''}.`;
+      overlay = null;
+      state.activeTab = 'today';
+      showToast(awarded ? 'Welcome back. Zero-Day Rescue active (+10 XP).' : 'Welcome back. Zero-Day Rescue active.');
+      render();
+    },
+
+    openNightMirror() {
+      state.activeTab = 'today';
+      overlay = {
+        type: 'nightMirror',
+        answer: state.mirrorAnswer || 'Yes',
+        note: state.mirrorNote || ''
+      };
+      render();
+    },
+
+    selectMirror(a) {
+      if (overlay && overlay.type === 'nightMirror') {
+        const noteEl = document.getElementById('nm-note');
+        if (noteEl) overlay.note = noteEl.value;
+        overlay.answer = a;
+        render();
+      }
+    },
+
+    saveMirror() {
+      if (!overlay || overlay.type !== 'nightMirror') return;
+      const noteEl = document.getElementById('nm-note');
+      const note = noteEl ? noteEl.value.trim() : '';
+      state.mirrorDoneForDay = state.dayNumber;
+      state.mirrorAnswer = overlay.answer || 'Yes';
+      state.mirrorNote = note;
+      const awarded = awardXpOnce(`mirror:day:${state.dayNumber}`, `Evening Mirror: ${state.mirrorAnswer}`, 'Mirror', 15);
+      state.events.unshift({
+        id: nextId('ev'),
+        label: `Evening Mirror: ${state.mirrorAnswer}`,
+        meta: awarded ? '+15 XP' : 'Updated',
+        color: '#8B7CFF'
+      });
+      state.lastSyncText = `Evening Mirror logged ("${state.mirrorAnswer}")${awarded ? ' → +15 XP.' : ' (updated without duplicate XP).'}`;
+      overlay = null;
+      showToast(awarded ? 'Reflection saved (+15 XP).' : 'Reflection updated.');
+      render();
+    },
+
+    openXpLedger() {
+      overlay = { type: 'xpLedger' };
+      render();
+    },
+
+    runInsightAction(action, goalId, categoryId) {
+      if (action === 'openAbsence') api.openAbsence();
+      else if (action === 'openGoal' && goalId) api.openGoalDetail(goalId);
+      else if (action === 'openMirror') api.openNightMirror();
+      else if (action === 'openPlan') api.openPlanBuilder(categoryId === 'money' ? 'emergency_buffer' : categoryId === 'relationships' ? 'relationships' : 'life_reset');
+      else if (action === 'focusCategory') { state.selectedCategory = categoryId || 'all'; state.activeTab = 'goals'; overlay = null; render(); }
+      else { state.activeTab = 'today'; overlay = null; render(); }
+    },
+
+    advanceDay() {
+      const prevWeekSum = state.weeklyGp.reduce((a, b) => a + b, 0);
+      state.dayNumber += 1;
+      if ((state.dayNumber - 1) % 7 === 0) {
+        state.lastWeekGp = prevWeekSum;
+      }
+      state.weeklyGp = [...state.weeklyGp.slice(1), 0];
+
+      state.goals.forEach(g => {
+        const hist = Array.isArray(g.history7d) && g.history7d.length === 7 ? g.history7d : [0, 0, 0, 0, 0, 0, g.gp];
+        g.history7d = [...hist.slice(1), g.gp];
+        g.daysLeft = Math.max(0, (g.daysLeft || 0) - 1);
+      });
+
+      state.tasks.forEach(t => {
+        if (t.status === 'done' || t.status === 'released') {
+          t.bucket = 'archive';
+        } else if (t.bucket === 'today') {
+          t.bucket = 'overdue';
+          if (t.status === 'missed') t.status = 'pending';
+        } else if (t.bucket === 'tomorrow') {
+          t.bucket = 'today';
+          t.status = 'pending';
+        }
+      });
+
+      state.zeroDayMode = false;
+      state.lastSyncText = `Advanced to Day ${state.dayNumber}: Tomorrow tasks promoted to Today, unfinished moved to Overdue.`;
+      showToast(`Day ${state.dayNumber} started.`);
+      render();
+    },
+
+    exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `reclaim-v1-day${state.dayNumber}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Exported JSON locally.');
+    },
+
+    resetDemo() {
+      state = createSeedState();
+      overlay = null;
+      lastUndo = null;
+      document.getElementById('phone-toast').classList.add('hidden');
+      showToast('Demo reset cleanly.');
+      render();
+    }
+  };
+
+  window.__RECLAIM__ = api;
+
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.addEventListener('click', () => api.setTheme(btn.getAttribute('data-theme-btn')));
+  });
+
+  const drawer = document.getElementById('rationale-drawer');
+  document.getElementById('btn-open-rationale').addEventListener('click', () => drawer.classList.remove('hidden'));
+  document.getElementById('btn-close-rationale').addEventListener('click', () => drawer.classList.add('hidden'));
+  drawer.addEventListener('click', e => { if (e.target === drawer) drawer.classList.add('hidden'); });
+
+  render();
+})();
+</script>
+</body>
+</html>
