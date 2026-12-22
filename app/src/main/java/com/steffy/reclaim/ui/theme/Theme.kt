@@ -58,7 +58,7 @@ private val ObsidianColors = darkColorScheme(
 
 @Composable
 fun ReclaimTheme(
-    themeMode: ThemeMode = ThemeMode.OBSIDIAN,
+    themeMode: ThemeMode = ThemeMode.DAYLIGHT,
     content: @Composable () -> Unit,
 ) {
     val scheme = when (themeMode) {

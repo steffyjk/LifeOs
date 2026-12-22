@@ -172,7 +172,7 @@ data class AppMeta(
     val dailyCapacityMin: Int = 120,
     val bufferPercent: Int = 20,
     val mentorTone: MentorTone = MentorTone.BALANCED,
-    val themeMode: ThemeMode = ThemeMode.OBSIDIAN,
+    val themeMode: ThemeMode = ThemeMode.DAYLIGHT,
     val zeroDayActive: Boolean = false,
     val comebackAnchorTaskId: String? = null,
     val daysShownUp: Int = 1,
