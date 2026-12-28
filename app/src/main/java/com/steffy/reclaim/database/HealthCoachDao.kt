@@ -31,4 +31,10 @@ interface HealthCoachDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertLog(log: DailyHealthLogEntity)
+
+    @Query("DELETE FROM daily_health_logs")
+    suspend fun deleteAllLogs()
+
+    @Query("DELETE FROM health_coach_profile")
+    suspend fun deleteProfile()
 }

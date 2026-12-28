@@ -61,6 +61,7 @@ import com.steffy.reclaim.ui.theme.PastelPurpleEnd
 import com.steffy.reclaim.ui.theme.PastelPurpleMid
 import com.steffy.reclaim.ui.theme.PastelPurpleStart
 import com.steffy.reclaim.ui.theme.PastelTrackTint
+import com.steffy.reclaim.ui.theme.LocalReclaimEveningDark
 
 enum class MascotExpression(@DrawableRes val drawableRes: Int, val contentDesc: String) {
     HAPPY(R.drawable.mascot_happy, "Happy LifeOs companion"),
@@ -75,16 +76,18 @@ fun ReclaimPastelBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val evening = LocalReclaimEveningDark.current
+    val colors = if (evening) {
+        listOf(Color(0xFF2B2140), Color(0xFF3A2C56), Color(0xFF4A3568))
+    } else {
+        listOf(PastelLavenderBg, PastelMidBg, PastelPinkBg)
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 brush = Brush.linearGradient(
-                    colors = listOf(
-                        PastelLavenderBg,
-                        PastelMidBg,
-                        PastelPinkBg,
-                    ),
+                    colors = colors,
                     start = Offset(0f, 0f),
                     end = Offset(1100f, 2000f),
                 ),
@@ -103,6 +106,7 @@ fun ReclaimGlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
+    val evening = LocalReclaimEveningDark.current
     val baseModifier = modifier
         .shadow(
             elevation = 8.dp,
@@ -111,8 +115,15 @@ fun ReclaimGlassCard(
             spotColor = PastelPurpleMid.copy(alpha = 0.12f),
         )
         .clip(shape)
-        .background(if (strong) PastelGlassStrong else PastelGlassSurface)
-        .border(1.dp, PastelGlassBorder, shape)
+        .background(
+            when {
+                evening && strong -> Color(0xE3F2EBFF)
+                evening -> Color(0xD9EFE7FB)
+                strong -> PastelGlassStrong
+                else -> PastelGlassSurface
+            },
+        )
+        .border(1.dp, if (evening) Color(0x99B79CE8) else PastelGlassBorder, shape)
         .then(
             if (onClick != null) {
                 Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -256,15 +267,27 @@ fun ReclaimPastelProgressBar(
 fun ReclaimWeightTrendChart(
     values: List<Float>,
     modifier: Modifier = Modifier,
+    targetValue: Float? = null,
+    showMovingAverage: Boolean = false,
 ) {
     if (values.isEmpty()) return
     val series = if (values.size == 1) listOf(values.first(), values.first()) else values
+    val cachedSeries = series
+    val cachedTarget = targetValue
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(104.dp)
-            .semantics { contentDescription = "Weight progress chart" },
+            .semantics {
+                contentDescription = if (showMovingAverage) {
+                    "7-day moving average weight chart"
+                } else {
+                    "Weight progress chart"
+                }
+            },
     ) {
+        val series = cachedSeries
+        val targetValue = cachedTarget
         val pad = 12.dp.toPx()
         val maxVal = (series.maxOrNull() ?: 100f) + 0.5f
         val minVal = (series.minOrNull() ?: 50f) - 0.5f
@@ -307,6 +330,21 @@ fun ReclaimWeightTrendChart(
             path = linePath,
             color = PastelPurpleEnd,
             style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+        )
+        if (targetValue != null) {
+            val y = size.height - pad - ((targetValue - minVal) / span) * (size.height - pad * 2)
+            drawLine(
+                color = PastelPurpleEnd.copy(alpha = 0.4f),
+                start = Offset(pad, y),
+                end = Offset(size.width - pad, y),
+                strokeWidth = 1.5.dp.toPx(),
+            )
+        }
+        drawLine(
+            color = PastelMutedText.copy(alpha = 0.3f),
+            start = Offset(pad, size.height - pad),
+            end = Offset(size.width - pad, size.height - pad),
+            strokeWidth = 1.dp.toPx(),
         )
         points.forEachIndexed { idx, pt ->
             val isLast = idx == points.lastIndex
@@ -363,18 +401,19 @@ fun PastelSectionHeader(
     subtitle: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    val evening = LocalReclaimEveningDark.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.ExtraBold,
-            color = PastelPlumText,
+            color = if (evening) MaterialTheme.colorScheme.onSurface else PastelPlumText,
         )
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = PastelMutedText,
+                color = if (evening) MaterialTheme.colorScheme.onSurfaceVariant else PastelMutedText,
             )
         }
     }

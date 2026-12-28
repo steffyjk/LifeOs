@@ -36,4 +36,7 @@ interface WeightDao {
 
     @Query("SELECT COUNT(*) FROM weight_entries")
     suspend fun entryCount(): Int
+
+    @Query("DELETE FROM weight_entries")
+    suspend fun deleteAll()
 }

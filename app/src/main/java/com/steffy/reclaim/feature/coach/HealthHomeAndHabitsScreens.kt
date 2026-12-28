@@ -78,6 +78,10 @@ fun CoachHomeScreen(
     onOpenHealth: () -> Unit,
     onOpenSleepAndCheckIn: () -> Unit,
     onOpenCoach: () -> Unit,
+    onOpenWorkouts: () -> Unit,
+    onOpenFoodDiary: () -> Unit,
+    onOpenAnalytics: () -> Unit,
+    onApplyRecalibration: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val profile = state.profile ?: return
@@ -230,6 +234,40 @@ fun CoachHomeScreen(
             }
         }
 
+        // 48h Comeback Reset Banner (PDR-004: no catch-up deficit)
+        if (state.comeback.needsComeback) {
+            item {
+                ReclaimGlassCard(strong = true, contentPadding = PaddingValues(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "💜 ${state.comeback.headline}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = PastelPlumText,
+                        )
+                        Text(
+                            "You were away ${state.comeback.daysAway} days. ${state.comeback.anchorStep}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PastelMutedText,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Adaptive recalibration suggestion (user-approved, never lowers calories after missed days)
+        state.adaptiveSuggestion?.let { suggestion ->
+            item {
+                ReclaimGlassCard(contentPadding = PaddingValues(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Refresh Your Target", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = PastelPlumText)
+                        Text(suggestion.message, style = MaterialTheme.typography.bodySmall, color = PastelMutedText)
+                        ReclaimPillChip(text = "Apply Recalibration", selected = false, onClick = onApplyRecalibration)
+                    }
+                }
+            }
+        }
+
         // Today's Focus Card
         item {
             ReclaimGlassCard(
@@ -304,6 +342,28 @@ fun CoachHomeScreen(
             }
         }
 
+        // Quick Access: Workouts, Food Diary, Insights, Streaks
+        item {
+            ReclaimGlassCard(contentPadding = PaddingValues(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Quick Access", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = PastelPlumText)
+                        Text(
+                            "${state.streakWeeks} week streak",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = PastelSuccessGreen,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ReclaimPillChip(text = "Workouts", selected = false, onClick = onOpenWorkouts)
+                        ReclaimPillChip(text = "Food Diary", selected = false, onClick = onOpenFoodDiary)
+                        ReclaimPillChip(text = "Insights", selected = false, onClick = onOpenAnalytics)
+                    }
+                }
+            }
+        }
+
         // Direct Mentor Prompt Banner
         item {
             ReclaimGradientButton(
@@ -367,6 +427,7 @@ fun CoachHabitsScreen(
     onToggleWorkout: () -> Unit,
     onToggleCutout: (CutoutRule) -> Unit,
     onOpenSleep: () -> Unit,
+    onOpenWorkouts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val profile = state.profile ?: return
@@ -445,6 +506,16 @@ fun CoachHabitsScreen(
                     },
                     checked = log.workoutDone,
                     onClick = onToggleWorkout,
+                )
+            }
+            item {
+                HabitActionCard(
+                    icon = "🏋️",
+                    iconBg = PastelTileStepsBg,
+                    title = "Open Joint-Safe Workouts",
+                    subtitle = "Follow a guided routine with timer & pain-stop guidance",
+                    checked = false,
+                    onClick = onOpenWorkouts,
                 )
             }
         }

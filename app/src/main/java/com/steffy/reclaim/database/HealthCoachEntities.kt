@@ -1,5 +1,6 @@
 package com.steffy.reclaim.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -23,6 +24,10 @@ data class HealthCoachProfileEntity(
     val jointFilter: String,
     val wakeTime: String,
     val sleepTime: String,
+    @ColumnInfo(defaultValue = "420")
+    val wakeMinutes: Int = 7 * 60,
+    @ColumnInfo(defaultValue = "1380")
+    val sleepMinutes: Int = 23 * 60,
     val cutoutsCsv: String,
     val coachStyle: String,
     val dailyCalories: Int,
@@ -55,4 +60,8 @@ data class DailyHealthLogEntity(
     val submittedAt: Long?,
     val moodScore: Int,
     val nightNote: String,
+    @ColumnInfo(defaultValue = "0")
+    val highProteinDone: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val isLocked: Boolean = false,
 )

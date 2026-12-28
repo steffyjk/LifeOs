@@ -57,6 +57,7 @@ enum class ThemeMode(val label: String) {
     OBSIDIAN("Obsidian"),
     SAGE("Sage"),
     DAYLIGHT("Daylight"),
+    EVENING_LAVENDER("Evening Dark Lavender"),
 }
 
 enum class MirrorAnswer(val label: String) {

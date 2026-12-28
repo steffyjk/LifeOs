@@ -3,9 +3,9 @@ package com.steffy.reclaim.data.coach
 import androidx.room.withTransaction
 import com.steffy.reclaim.database.DailyHealthLogEntity
 import com.steffy.reclaim.database.HealthCoachProfileEntity
-import com.steffy.reclaim.database.ProfileEntity
 import com.steffy.reclaim.database.ReclaimDatabase
 import com.steffy.reclaim.database.WeightEntryEntity
+import com.steffy.reclaim.domain.AdaptiveRecalibration
 import com.steffy.reclaim.domain.BiologicalSex
 import com.steffy.reclaim.domain.CoachActivityLevel
 import com.steffy.reclaim.domain.CoachStyle
@@ -18,21 +18,18 @@ import com.steffy.reclaim.domain.HealthCoachEngine
 import com.steffy.reclaim.domain.HealthCoachProfile
 import com.steffy.reclaim.domain.JointFilter
 import com.steffy.reclaim.domain.MealPattern
-import com.steffy.reclaim.profile.PlanType
-import com.steffy.reclaim.profile.ProfileDates
 import com.steffy.reclaim.weight.WeightEntry
 import com.steffy.reclaim.weight.WeightTime
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.util.UUID
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 interface HealthCoachRepository {
     fun observeProfile(): Flow<HealthCoachProfile?>
     fun observeTodayLog(epochDay: Long): Flow<DailyHealthLog>
     fun observeRecentLogs(fromEpochDay: Long): Flow<List<DailyHealthLog>>
+    fun observeAllLogs(): Flow<List<DailyHealthLog>>
     fun observeWeightHistory(): Flow<List<WeightEntry>>
 
     suspend fun saveGeneratedPlan(plan: GeneratedHealthPlan, todayEpochDay: Long)
@@ -47,6 +44,7 @@ interface HealthCoachRepository {
     suspend fun logWeightKg(weightKg: Double)
     suspend fun updateWeightEntry(id: String, weightKg: Double)
     suspend fun submitNightCheckIn(epochDay: Long, moodScore: Int, note: String)
+    suspend fun applyAdaptiveRecalibration(recalibration: AdaptiveRecalibration, epochDay: Long)
     suspend fun exportBackupJson(): String
 }
 
@@ -56,23 +54,20 @@ class RoomHealthCoachRepository(
 ) : HealthCoachRepository {
     private val coachDao = database.healthCoachDao()
     private val weightDao = database.weightDao()
-    private val profileDao = database.profileDao()
 
     override fun observeProfile(): Flow<HealthCoachProfile?> =
         coachDao.observeProfile().map { it?.toDomain() }
 
     override fun observeTodayLog(epochDay: Long): Flow<DailyHealthLog> =
-        combine(
-            coachDao.observeLogForDay(epochDay),
-            preferences.observeHighProtein(epochDay),
-        ) { entity, highProtein ->
-            entity?.toDomain(highProtein) ?: DailyHealthLog(epochDay = epochDay, highProteinDone = highProtein)
+        coachDao.observeLogForDay(epochDay).map { entity ->
+            entity?.toDomain() ?: DailyHealthLog(epochDay = epochDay)
         }
 
     override fun observeRecentLogs(fromEpochDay: Long): Flow<List<DailyHealthLog>> =
-        coachDao.observeLogsFrom(fromEpochDay).map { list ->
-            list.map { it.toDomain(preferences.isHighProteinDone(it.epochDay)) }
-        }
+        coachDao.observeLogsFrom(fromEpochDay).map { list -> list.map { it.toDomain() } }
+
+    override fun observeAllLogs(): Flow<List<DailyHealthLog>> =
+        coachDao.observeLogsFrom(0L).map { list -> list.map { it.toDomain() } }
 
     override fun observeWeightHistory(): Flow<List<WeightEntry>> =
         weightDao.observeHistory().map { list ->
@@ -119,6 +114,10 @@ class RoomHealthCoachRepository(
                 jointFilter = input.jointFilter.name,
                 wakeTime = input.wakeTime,
                 sleepTime = input.sleepTime,
+                wakeMinutes = com.steffy.reclaim.domain.TimeFormat.parseHhMm(input.wakeTime)
+                    ?: com.steffy.reclaim.domain.TimeFormat.DEFAULT_WAKE_MINUTES,
+                sleepMinutes = com.steffy.reclaim.domain.TimeFormat.parseHhMm(input.sleepTime)
+                    ?: com.steffy.reclaim.domain.TimeFormat.DEFAULT_SLEEP_MINUTES,
                 cutoutsCsv = input.cutouts.joinToString(",") { it.name },
                 coachStyle = input.coachStyle.name,
                 dailyCalories = plan.dailyCalories,
@@ -161,26 +160,6 @@ class RoomHealthCoachRepository(
                 }
             }
 
-            // Keep legacy ProfileEntity synced for reminders & existing compatibility
-            val goalDateEpoch = startDay + (input.durationMonths * 30L)
-            profileDao.saveProfile(
-                ProfileEntity(
-                    profileId = ProfileEntity.CURRENT_PROFILE_ID,
-                    name = input.name,
-                    age = input.age,
-                    heightCm = input.heightCm.roundToInt(),
-                    startingWeightKg = startKg,
-                    currentWeightKg = currentKg,
-                    goalWeightKg = input.targetWeightKg,
-                    goalDate = ProfileDates.formatEpochDay(goalDateEpoch),
-                    journeyStartEpochDay = startDay,
-                    selectedPlan = if (plan.requiredWeeklyPaceKg > 0.75) {
-                        PlanType.ACCELERATED.name
-                    } else {
-                        PlanType.NORMAL.name
-                    },
-                ),
-            )
         }
     }
 
@@ -225,16 +204,12 @@ class RoomHealthCoachRepository(
     }
 
     override suspend fun toggleCutout(epochDay: Long, rule: CutoutRule) {
-        if (rule == CutoutRule.HIGH_PROTEIN) {
-            preferences.toggleHighProtein(epochDay)
-            return
-        }
         mutateDay(epochDay) { log ->
             when (rule) {
                 CutoutRule.ZERO_SUGAR -> log.copy(sugarFree = !log.sugarFree)
                 CutoutRule.NO_JUNK -> log.copy(noJunk = !log.noJunk)
                 CutoutRule.NO_LATE_EATING -> log.copy(noLateEating = !log.noLateEating)
-                CutoutRule.HIGH_PROTEIN -> log
+                CutoutRule.HIGH_PROTEIN -> log.copy(highProteinDone = !log.highProteinDone)
             }
         }
     }
@@ -267,9 +242,6 @@ class RoomHealthCoachRepository(
             coachDao.loadProfile()?.let { p ->
                 coachDao.saveProfile(p.copy(currentWeightKg = rounded))
             }
-            profileDao.loadProfile()?.let { legacy ->
-                profileDao.saveProfile(legacy.copy(currentWeightKg = rounded))
-            }
         }
     }
 
@@ -282,18 +254,41 @@ class RoomHealthCoachRepository(
             coachDao.loadProfile()?.let { p ->
                 coachDao.saveProfile(p.copy(currentWeightKg = latest))
             }
-            profileDao.loadProfile()?.let { legacy ->
-                profileDao.saveProfile(legacy.copy(currentWeightKg = latest))
-            }
+        }
+    }
+
+    override suspend fun applyAdaptiveRecalibration(recalibration: AdaptiveRecalibration, epochDay: Long) {
+        database.withTransaction {
+            val existing = coachDao.loadProfile() ?: return@withTransaction
+            coachDao.saveProfile(
+                existing.copy(
+                    currentWeightKg = recalibration.currentWeightKg,
+                    dailyCalories = recalibration.newDailyCalories,
+                    dailyProteinG = recalibration.newDailyProteinG,
+                    dailyStepsTarget = recalibration.newWeeklyStepTarget,
+                    paceKgPerWeek = recalibration.newPaceKgPerWeek,
+                ),
+            )
         }
     }
 
     override suspend fun exportBackupJson(): String = database.withTransaction {
-        BackupSerializer.serializeV4(
-            profile = coachDao.loadProfile(),
-            logs = coachDao.loadAllLogs(),
-            weights = weightDao.loadHistory(),
-            exportedAtMillis = System.currentTimeMillis(),
+        BackupSerializer.serialize(
+            BackupData(
+                schemaVersion = BackupSerializer.SCHEMA_VERSION,
+                profile = coachDao.loadProfile(),
+                logs = coachDao.loadAllLogs(),
+                weights = weightDao.loadHistory(),
+                workoutTemplates = database.workoutDao().loadTemplates(),
+                workoutLogs = database.workoutDao().loadAllLogs(),
+                foods = database.nutritionDao().loadFoods(),
+                mealEntries = database.nutritionDao().loadAllEntries(),
+                streaks = database.habitIntelDao().loadStreaks(),
+                reviews = database.habitIntelDao().loadReviews(),
+                coachMessages = database.coachMessageDao().loadMessages(),
+                planBlocks = database.plannerDao().loadAllBlocks(),
+            ),
+            System.currentTimeMillis(),
         )
     }
 
@@ -328,6 +323,8 @@ class RoomHealthCoachRepository(
                 submittedAt = null,
                 moodScore = 4,
                 nightNote = "",
+                highProteinDone = false,
+                isLocked = false,
             )
             coachDao.upsertLog(transform(existing))
         }
@@ -368,7 +365,7 @@ private fun HealthCoachProfileEntity.toDomain(): HealthCoachProfile {
     )
 }
 
-private fun DailyHealthLogEntity.toDomain(highProteinDone: Boolean = false) = DailyHealthLog(
+private fun DailyHealthLogEntity.toDomain() = DailyHealthLog(
     epochDay = epochDay,
     stepsCount = stepsCount,
     waterMl = waterMl,
@@ -382,6 +379,7 @@ private fun DailyHealthLogEntity.toDomain(highProteinDone: Boolean = false) = Da
     noJunk = noJunk,
     noLateEating = noLateEating,
     highProteinDone = highProteinDone,
+    isLocked = isLocked,
     submittedAt = submittedAt,
     moodScore = moodScore,
     nightNote = nightNote,

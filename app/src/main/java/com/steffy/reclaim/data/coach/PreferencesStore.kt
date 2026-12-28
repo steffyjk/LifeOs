@@ -6,13 +6,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * Lightweight local preference bridge for flags that do not have a Room column yet (Room v4).
- * HIGH_PROTEIN focus is stored per epoch day here until the v5 schema adds `highProteinDone`.
+ * Offline local preferences. Room v5 persists HIGH_PROTEIN per day; these SharedPreferences
+ * keys cover UI preferences (theme mode, reminder toggles) and stay backward compatible with v4.
  */
 class PreferencesStore(context: Context? = null) {
     private val prefs = context?.applicationContext
         ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val memory = MutableStateFlow<Map<Long, Boolean>>(emptyMap())
+    private val themeFlow = MutableStateFlow(readThemeMode())
 
     fun observeHighProtein(epochDay: Long): Flow<Boolean> =
         memory.map { map -> map[epochDay] ?: false }
@@ -30,6 +31,22 @@ class PreferencesStore(context: Context? = null) {
         }?.apply()
     }
 
+    /** ThemeMode name: DAYLIGHT, EVENING_LAVENDER, or SYSTEM. */
+    fun observeThemeMode(): Flow<String> = themeFlow
+
+    fun readThemeMode(): String = prefs?.getString(KEY_THEME_MODE, null) ?: THEME_DAYLIGHT
+
+    fun setThemeMode(mode: String) {
+        themeFlow.value = mode
+        prefs?.edit()?.putString(KEY_THEME_MODE, mode)?.apply()
+    }
+
+    fun clearAll() {
+        memory.value = emptyMap()
+        prefs?.edit()?.clear()?.apply()
+        themeFlow.value = THEME_DAYLIGHT
+    }
+
     private fun currentMap(): Map<Long, Boolean> {
         val stored = prefs?.all
             ?.filterKeys { it.startsWith(KEY_PREFIX) }
@@ -44,8 +61,12 @@ class PreferencesStore(context: Context? = null) {
 
     private fun keyFor(epochDay: Long): String = "$KEY_PREFIX$epochDay"
 
-    private companion object {
+    companion object {
         const val PREFS_NAME = "reclaim_daily_prefs"
         const val KEY_PREFIX = "high_protein_day_"
+        const val KEY_THEME_MODE = "theme_mode"
+        const val THEME_DAYLIGHT = "DAYLIGHT"
+        const val THEME_EVENING_LAVENDER = "EVENING_LAVENDER"
+        const val THEME_SYSTEM = "SYSTEM"
     }
 }

@@ -174,6 +174,12 @@ data class HealthCoachProfile(
 ) {
     val isWeightLoss: Boolean get() = targetWeightKg <= startingWeightKg
 
+    val wakeMinutes: Int
+        get() = TimeFormat.parseHhMm(wakeTime) ?: TimeFormat.DEFAULT_WAKE_MINUTES
+
+    val sleepMinutes: Int
+        get() = TimeFormat.parseHhMm(sleepTime) ?: TimeFormat.DEFAULT_SLEEP_MINUTES
+
     val totalTargetDeltaKg: Double
         get() = abs(startingWeightKg - targetWeightKg).coerceAtLeast(0.1)
 
@@ -199,6 +205,9 @@ data class HealthCoachProfile(
 
     val targetBmi: Double
         get() = HealthCoachEngine.bmi(targetWeightKg, heightCm)
+
+    /** Uses the current weight so adaptive recalibration stays accurate after weight changes. */
+    fun toAdaptiveInput() = toOnboardingInput().copy(currentWeightKg = currentWeightKg)
 
     fun toOnboardingInput() = HealthOnboardingInput(
         name = name,
@@ -254,6 +263,7 @@ data class DailyHealthLog(
     val noJunk: Boolean = false,
     val noLateEating: Boolean = false,
     val highProteinDone: Boolean = false,
+    val isLocked: Boolean = false,
     val submittedAt: Long? = null,
     val moodScore: Int = 4,
     val nightNote: String = "",
@@ -511,6 +521,14 @@ object HealthCoachEngine {
             "Reset & Detox" to "Zero sugar, ${steps} steps/day & regular hydration",
             "Momentum Lock" to "Hit ${protein}g protein daily + step ramp to ${(steps + 1500).coerceAtMost(10000)}",
             "Plateau Breaker" to "Clean evening meals + zero late snacking after 8:30 PM",
+            "Habit Anchoring" to "Protect 6/7 on-plate days and 7.5h sleep",
+            "Strength & Joint Care" to "Add gentle strength or mobility twice a week",
+            "Mid-Point Check" to "Review 7-day average weight and refresh targets",
+            "Plateau Strategy" to "Keep portions honest and protein at ${protein}g/day",
+            "Digestive Health" to "Add fibre-rich vegetables and steady water",
+            "Momentum Review" to "Celebrate consistency; adjust only with your approval",
+            "Steady Finish" to "Keep recovery strong and avoid extreme deficits",
+            "Maintenance Preview" to "Practise maintenance meals for 2 days/week",
             "Finish Strong" to "Lock weight checkpoint & transition to maintenance habits",
         )
 

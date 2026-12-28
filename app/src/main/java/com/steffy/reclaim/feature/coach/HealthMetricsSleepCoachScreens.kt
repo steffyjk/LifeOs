@@ -81,6 +81,9 @@ fun CoachHealthScreen(
     onSaveMealNote: (String) -> Unit,
     onLogWeight: (Double) -> Unit,
     onOpenWeightHistory: () -> Unit,
+    onOpenFoodDiary: () -> Unit,
+    onOpenAnalytics: () -> Unit,
+    onApplyRecalibration: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val profile = state.profile ?: return
@@ -88,6 +91,7 @@ fun CoachHealthScreen(
     val log = state.todayLog
     var tab by remember { mutableIntStateOf(0) } // 0=Overview, 1=Meals, 2=Roadmap
     var showWeightDialog by remember { mutableStateOf(false) }
+    var showAverage by remember { mutableStateOf(true) }
 
     val chartWeights = remember(state.weightHistory, profile.currentWeightKg) {
         val hist = state.weightHistory.sortedBy { it.recordedAt }.map { it.weightKg.toFloat() }
@@ -107,6 +111,18 @@ fun CoachHealthScreen(
         }
 
         item { WellnessDisclaimerBanner() }
+
+        state.adaptiveSuggestion?.let { suggestion ->
+            item {
+                ReclaimGlassCard(contentPadding = PaddingValues(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Adaptive Recalibration", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = PastelPlumText)
+                        Text(suggestion.message, style = MaterialTheme.typography.bodySmall, color = PastelMutedText)
+                        ReclaimPillChip(text = "Approve & Refresh Targets", selected = false, onClick = onApplyRecalibration)
+                    }
+                }
+            }
+        }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,7 +159,29 @@ fun CoachHealthScreen(
                                 fontWeight = FontWeight.ExtraBold,
                                 color = PastelSuccessGreen,
                             )
-                            ReclaimWeightTrendChart(values = chartWeights)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ReclaimPillChip(text = "Raw", selected = !showAverage, onClick = { showAverage = false })
+                                ReclaimPillChip(text = "7-Day Avg", selected = showAverage, onClick = { showAverage = true })
+                            }
+                            val avgWeights = remember(state.weightHistory, profile.currentWeightKg, showAverage) {
+                                if (!showAverage) {
+                                    chartWeights
+                                } else {
+                                    val samples = state.weightHistory.sortedBy { it.recordedAt }.map {
+                                        com.steffy.reclaim.domain.WeightSample(
+                                            epochDay = (it.recordedAt / 86_400_000L),
+                                            weightKg = it.weightKg,
+                                        )
+                                    }
+                                    val ma = com.steffy.reclaim.domain.AnalyticsEngine.movingAverage(samples).map { it.averageKg.toFloat() }
+                                    ma.ifEmpty { chartWeights }
+                                }
+                            }
+                            ReclaimWeightTrendChart(
+                                values = avgWeights,
+                                targetValue = profile.targetWeightKg.toFloat(),
+                                showMovingAverage = showAverage,
+                            )
                         }
                     }
                 }
@@ -179,6 +217,7 @@ fun CoachHealthScreen(
                                     color = PastelPurpleEnd,
                                 )
                             }
+                            ReclaimPillChip(text = "Open Food Diary", selected = false, onClick = onOpenFoodDiary)
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 MealCircleChip("🥗", "B", log.breakfastDone) { onToggleMeal(1) }
                                 MealCircleChip("🍲", "L", log.lunchDone) { onToggleMeal(2) }
@@ -202,6 +241,17 @@ fun CoachHealthScreen(
                             modifier = Modifier.weight(1f),
                         ) {
                             Text("Weight History")
+                        }
+                    }
+                }
+
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = onOpenFoodDiary, modifier = Modifier.weight(1f)) {
+                            Text("Food Diary & Meals")
+                        }
+                        OutlinedButton(onClick = onOpenAnalytics, modifier = Modifier.weight(1f)) {
+                            Text("Weight Insights")
                         }
                     }
                 }
@@ -574,6 +624,11 @@ fun MentorCoachChatScreen(
     onSendTestReminder: () -> Unit,
     onEditProfile: () -> Unit,
     onExportJson: () -> Unit,
+    onOpenAnalytics: () -> Unit,
+    onOpenWorkouts: () -> Unit,
+    onOpenFoodDiary: () -> Unit,
+    onOpenPrivacyBackup: () -> Unit,
+    onClearChat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val profile = state.profile ?: return
@@ -638,6 +693,21 @@ fun MentorCoachChatScreen(
                             Text(prompt, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = PastelPlumText)
                         }
                     }
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                state.actionChips.forEach { chip ->
+                    ReclaimPillChip(
+                        text = chip.label,
+                        selected = false,
+                        onClick = { onAskCoach(chip.query) },
+                    )
                 }
             }
         }
@@ -712,6 +782,25 @@ fun MentorCoachChatScreen(
                         OutlinedButton(onClick = onSendTestReminder, modifier = Modifier.weight(1f)) {
                             Text("Test Reminder")
                         }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onOpenWorkouts, modifier = Modifier.weight(1f)) {
+                            Text("Workouts")
+                        }
+                        OutlinedButton(onClick = onOpenFoodDiary, modifier = Modifier.weight(1f)) {
+                            Text("Food Diary")
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onOpenAnalytics, modifier = Modifier.weight(1f)) {
+                            Text("Insights")
+                        }
+                        OutlinedButton(onClick = onOpenPrivacyBackup, modifier = Modifier.weight(1f)) {
+                            Text("Privacy & Backup")
+                        }
+                    }
+                    OutlinedButton(onClick = onClearChat, modifier = Modifier.fillMaxWidth()) {
+                        Text("Clear Coach Chat History")
                     }
                     OutlinedButton(onClick = onExportJson, modifier = Modifier.fillMaxWidth()) {
                         Text("Export Local Backup JSON")

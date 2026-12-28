@@ -53,4 +53,42 @@ class WeightMigrationTest {
         }
         migrated.close()
     }
+
+    @Test
+    fun migration1To4PreservesLegacyTables() {
+        val databaseName = "reclaim-migration-v1-v4"
+        migrationHelper.createDatabase(databaseName, 1).close()
+
+        val migrated = migrationHelper.runMigrationsAndValidate(
+            databaseName,
+            4,
+            true,
+            ReclaimDatabase.MIGRATION_1_2,
+            ReclaimDatabase.MIGRATION_2_3,
+            ReclaimDatabase.MIGRATION_3_4,
+        )
+        migrated.query(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN " +
+                "('profile_configuration', 'weight_entries', 'goals', 'tasks', 'xp_events', " +
+                "'mirror_entries', 'app_meta', 'health_coach_profile', 'daily_health_logs')",
+        ).use { cursor ->
+            val tables = mutableSetOf<String>()
+            while (cursor.moveToNext()) tables += cursor.getString(0)
+            assertEquals(
+                setOf(
+                    "profile_configuration",
+                    "weight_entries",
+                    "goals",
+                    "tasks",
+                    "xp_events",
+                    "mirror_entries",
+                    "app_meta",
+                    "health_coach_profile",
+                    "daily_health_logs",
+                ),
+                tables,
+            )
+        }
+        migrated.close()
+    }
 }

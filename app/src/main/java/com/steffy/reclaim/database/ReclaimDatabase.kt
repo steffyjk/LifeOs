@@ -1,11 +1,13 @@
 package com.steffy.reclaim.database
 
 import android.content.Context
+import android.database.Cursor
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.steffy.reclaim.domain.TimeFormat
 
 @Database(
     entities = [
@@ -18,8 +20,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AppMetaEntity::class,
         HealthCoachProfileEntity::class,
         DailyHealthLogEntity::class,
+        WorkoutTemplateEntity::class,
+        WorkoutLogEntity::class,
+        FoodItemEntity::class,
+        MealEntryEntity::class,
+        HabitStreakEntity::class,
+        WeeklyReviewEntity::class,
+        CoachMessageEntity::class,
+        DailyPlanBlockEntity::class,
     ],
-    version = 4,
+    version = 7,
     exportSchema = true,
 )
 abstract class ReclaimDatabase : RoomDatabase() {
@@ -31,6 +41,11 @@ abstract class ReclaimDatabase : RoomDatabase() {
     abstract fun mirrorDao(): MirrorDao
     abstract fun appMetaDao(): AppMetaDao
     abstract fun healthCoachDao(): HealthCoachDao
+    abstract fun workoutDao(): WorkoutDao
+    abstract fun nutritionDao(): NutritionDao
+    abstract fun habitIntelDao(): HabitIntelDao
+    abstract fun coachMessageDao(): CoachMessageDao
+    abstract fun plannerDao(): PlannerDao
 
     companion object {
         const val DATABASE_NAME = "reclaim_database"
@@ -136,6 +151,143 @@ abstract class ReclaimDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 -> v5: additive columns for logs/profile hardening + workout template/log tables. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE `daily_health_logs` ADD COLUMN `highProteinDone` INTEGER NOT NULL DEFAULT 0",
+                )
+                database.execSQL(
+                    "ALTER TABLE `daily_health_logs` ADD COLUMN `isLocked` INTEGER NOT NULL DEFAULT 0",
+                )
+                database.execSQL(
+                    "ALTER TABLE `health_coach_profile` ADD COLUMN `wakeMinutes` INTEGER NOT NULL DEFAULT 420",
+                )
+                database.execSQL(
+                    "ALTER TABLE `health_coach_profile` ADD COLUMN `sleepMinutes` INTEGER NOT NULL DEFAULT 1380",
+                )
+                // Normalize existing HH:mm strings into minute offsets without altering legacy strings.
+                database.query("SELECT id, wakeTime, sleepTime FROM health_coach_profile").use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val id = cursor.getInt(cursor.getColumnIndexOrThrow("id"))
+                        val wake = parseMinutes(cursor.getStringOrNull("wakeTime"), TimeFormat.DEFAULT_WAKE_MINUTES)
+                        val sleep = parseMinutes(cursor.getStringOrNull("sleepTime"), TimeFormat.DEFAULT_SLEEP_MINUTES)
+                        database.execSQL(
+                            "UPDATE health_coach_profile SET wakeMinutes = $wake, sleepMinutes = $sleep WHERE id = $id",
+                        )
+                    }
+                }
+
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `workout_templates` (" +
+                        "`id` TEXT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, " +
+                        "`focus` TEXT NOT NULL, `description` TEXT NOT NULL, `durationMin` INTEGER NOT NULL, " +
+                        "`intensity` TEXT NOT NULL, `jointSafe` INTEGER NOT NULL, " +
+                        "`caloriesApprox` INTEGER NOT NULL, `isCustom` INTEGER NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `workout_logs` (" +
+                        "`id` TEXT NOT NULL, `templateId` TEXT NOT NULL, `templateName` TEXT NOT NULL, " +
+                        "`epochDay` INTEGER NOT NULL, `startedAt` INTEGER NOT NULL, `completedAt` INTEGER, " +
+                        "`durationSec` INTEGER NOT NULL, `exercisesDone` TEXT NOT NULL, " +
+                        "`swapped` INTEGER NOT NULL, `notes` TEXT NOT NULL, `completed` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_workout_logs_epochDay` ON `workout_logs` (`epochDay`)",
+                )
+            }
+        }
+
+        /** v5 -> v6: additive food catalog + meal entry tables. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `food_items` (" +
+                        "`id` TEXT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, " +
+                        "`dietType` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, " +
+                        "`servingGrams` REAL NOT NULL, `calories` INTEGER NOT NULL, " +
+                        "`proteinG` REAL NOT NULL, `carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, " +
+                        "`isCustom` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_food_items_name` ON `food_items` (`name`)",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_food_items_dietType` ON `food_items` (`dietType`)",
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `meal_entries` (" +
+                        "`id` TEXT NOT NULL, `epochDay` INTEGER NOT NULL, `mealSlot` INTEGER NOT NULL, " +
+                        "`foodItemId` TEXT, `foodName` TEXT NOT NULL, `servingLabel` TEXT NOT NULL, " +
+                        "`servings` REAL NOT NULL, `calories` INTEGER NOT NULL, `proteinG` REAL NOT NULL, " +
+                        "`carbsG` REAL NOT NULL, `fatG` REAL NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_meal_entries_epochDay_mealSlot` " +
+                        "ON `meal_entries` (`epochDay`, `mealSlot`)",
+                )
+            }
+        }
+
+        /** v6 -> v7: additive habit streaks, weekly reviews, coach messages, planner blocks. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `habit_streaks` (" +
+                        "`weekStartEpochDay` INTEGER NOT NULL, `onPlateDays` INTEGER NOT NULL, " +
+                        "`targetDays` INTEGER NOT NULL, `achieved` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`weekStartEpochDay`))",
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `weekly_reviews` (" +
+                        "`weekStartEpochDay` INTEGER NOT NULL, `avgWeightKg` REAL NOT NULL, " +
+                        "`minWeightKg` REAL NOT NULL, `maxWeightKg` REAL NOT NULL, " +
+                        "`weeklyPaceKg` REAL NOT NULL, `onPlateDays` INTEGER NOT NULL, " +
+                        "`avgSleepHours` REAL NOT NULL, `avgSteps` INTEGER NOT NULL, " +
+                        "`avgAdherence` REAL NOT NULL, `notes` TEXT NOT NULL, " +
+                        "`generatedAt` INTEGER NOT NULL, PRIMARY KEY(`weekStartEpochDay`))",
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `coach_messages` (" +
+                        "`id` TEXT NOT NULL, `role` TEXT NOT NULL, `text` TEXT NOT NULL, " +
+                        "`intent` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_coach_messages_createdAt` ON `coach_messages` (`createdAt`)",
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `daily_plan_blocks` (" +
+                        "`id` TEXT NOT NULL, `epochDay` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+                        "`startMinutes` INTEGER NOT NULL, `durationMin` INTEGER NOT NULL, " +
+                        "`category` TEXT NOT NULL, `done` INTEGER NOT NULL, `note` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_daily_plan_blocks_epochDay` ON `daily_plan_blocks` (`epochDay`)",
+                )
+            }
+        }
+
+        val ALL: Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+        )
+
+        private fun Cursor.getStringOrNull(column: String): String? {
+            val idx = getColumnIndexOrThrow(column)
+            return if (isNull(idx)) null else getString(idx)
+        }
+
+        private fun parseMinutes(raw: String?, fallback: Int): Int =
+            TimeFormat.parseHhMm(raw ?: "") ?: fallback
+
         @Volatile
         private var instance: ReclaimDatabase? = null
 
@@ -144,7 +296,7 @@ abstract class ReclaimDatabase : RoomDatabase() {
                 context.applicationContext,
                 ReclaimDatabase::class.java,
                 DATABASE_NAME,
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            ).addMigrations(*ALL)
                 .build().also { instance = it }
         }
     }
