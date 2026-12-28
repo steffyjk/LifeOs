@@ -219,7 +219,7 @@ fun ReclaimMascotSprite(
         modifier = modifier
             .rotate(tiltDegrees)
             .then(imageModifier),
-        contentScale = ContentScale.Crop,
+        contentScale = if (peekTopCrop) ContentScale.Crop else ContentScale.Fit,
         alignment = Alignment.TopCenter,
     )
 }
