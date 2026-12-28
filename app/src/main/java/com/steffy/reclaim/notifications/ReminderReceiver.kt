@@ -14,7 +14,11 @@ class ReminderReceiver : BroadcastReceiver() {
             else -> {
                 val kind = ReminderKind.entries.firstOrNull { it.action == intent.action } ?: return
                 val config = ReclaimReminderScheduler.loadConfig(context)
-                if (!config.enabled) return
+                if (!config.enabled || !config.onboardingCompleted) return
+                if (kind == ReminderKind.EVENING_MIRROR && ReclaimReminderScheduler.isTodaySubmitted(context)) {
+                    ReclaimReminderScheduler.scheduleAll(context, config)
+                    return
+                }
                 val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                 if (!ReminderSchedule.isInQuietHours(hour, config.quietStartHour, config.quietEndHour)) {
                     ReclaimReminderScheduler.postNotification(context, kind)

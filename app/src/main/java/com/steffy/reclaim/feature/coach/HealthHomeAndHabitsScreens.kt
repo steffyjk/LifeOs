@@ -50,6 +50,8 @@ import com.steffy.reclaim.core.ui.ReclaimPillChip
 import com.steffy.reclaim.domain.CutoutRule
 import com.steffy.reclaim.domain.DailyHealthLog
 import com.steffy.reclaim.domain.HealthCoachProfile
+import com.steffy.reclaim.domain.MealPattern
+import com.steffy.reclaim.domain.PlateCheckAction
 import com.steffy.reclaim.domain.formatHours
 import com.steffy.reclaim.domain.formatLiters
 import com.steffy.reclaim.ui.theme.PastelMutedText
@@ -71,6 +73,7 @@ fun CoachHomeScreen(
     onAddWater: (Int) -> Unit,
     onToggleMeal: (Int) -> Unit,
     onToggleWorkout: () -> Unit,
+    onToggleCutout: (CutoutRule) -> Unit,
     onOpenHabits: () -> Unit,
     onOpenHealth: () -> Unit,
     onOpenSleepAndCheckIn: () -> Unit,
@@ -79,18 +82,16 @@ fun CoachHomeScreen(
 ) {
     val profile = state.profile ?: return
     val log = state.todayLog
+    val mealCount = profile.mealPattern.mealCount
     val done = log.doneCount(profile)
     val total = log.totalCount(profile)
     val fraction = log.completionFraction(profile)
     val percent = log.completionPercent(profile)
     val weekOnPlate = state.weekLogs.count { it.isOnPlateDay(profile) }
     val greeting = timeGreeting(profile.name)
-    val nextMealSlot = when {
-        !log.breakfastDone -> 1
-        !log.lunchDone -> 2
-        else -> 3
-    }
-    val nextFocus = log.plateChecks(profile).firstOrNull { !it.second }?.first ?: "All daily items complete! Submit tonight."
+    val nextMealSlot = log.nextIncompleteMealSlot(mealCount)
+    val nextFocusItem = log.plateChecks(profile).firstOrNull { !it.done }
+    val nextFocus = nextFocusItem?.label ?: "All daily items complete! Submit tonight."
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -218,10 +219,13 @@ fun CoachHomeScreen(
                 LiveQuickTile(
                     icon = "🥗",
                     iconBg = PastelTileMealBg,
-                    value = "${log.mealsCompleted}/${profile.mealPattern.mealCount}",
+                    value = "${log.mealsCompletedFor(mealCount)}/$mealCount",
                     tag = "+Meal",
                     modifier = Modifier.weight(1f),
-                    onClick = { onToggleMeal(nextMealSlot) },
+                    onClick = {
+                        val slot = nextMealSlot
+                        if (slot != null) onToggleMeal(slot) else onOpenHealth()
+                    },
                 )
             }
         }
@@ -231,7 +235,25 @@ fun CoachHomeScreen(
             ReclaimGlassCard(
                 contentPadding = PaddingValues(14.dp),
                 onClick = {
-                    if (!log.workoutDone) onToggleWorkout() else onOpenHabits()
+                    val item = nextFocusItem
+                    if (item == null) {
+                        onOpenHabits()
+                    } else {
+                        when (item.action) {
+                            PlateCheckAction.WATER -> onAddWater(250)
+                            PlateCheckAction.STEPS -> onAddSteps(1000)
+                            PlateCheckAction.MEALS -> {
+                                val slot = log.nextIncompleteMealSlot(mealCount)
+                                if (slot != null) onToggleMeal(slot) else onOpenHealth()
+                            }
+                            PlateCheckAction.WORKOUT -> onToggleWorkout()
+                            PlateCheckAction.SLEEP -> onOpenSleepAndCheckIn()
+                            PlateCheckAction.SUGAR_FREE -> onToggleCutout(CutoutRule.ZERO_SUGAR)
+                            PlateCheckAction.NO_JUNK -> onToggleCutout(CutoutRule.NO_JUNK)
+                            PlateCheckAction.NO_LATE_EATING -> onToggleCutout(CutoutRule.NO_LATE_EATING)
+                            PlateCheckAction.HIGH_PROTEIN -> onToggleCutout(CutoutRule.HIGH_PROTEIN)
+                        }
+                    }
                 },
             ) {
                 Row(
@@ -390,6 +412,8 @@ fun CoachHabitsScreen(
                     onClick = { onAddWater(250) },
                     trailingAction = "+500ml",
                     onTrailingClick = { onAddWater(500) },
+                    trailingAction2 = "-250ml",
+                    onTrailingClick2 = { onAddWater(-250) },
                 )
             }
         }
@@ -405,6 +429,8 @@ fun CoachHabitsScreen(
                     onClick = { onAddSteps(1000) },
                     trailingAction = "Set",
                     onTrailingClick = { showStepDialog = true },
+                    trailingAction2 = "-1k",
+                    onTrailingClick2 = { onAddSteps(-1000) },
                 )
             }
             item {
@@ -412,7 +438,11 @@ fun CoachHabitsScreen(
                     icon = "🏃",
                     iconBg = Color(0xFFE5F4E6),
                     title = "Daily Cardio / Movement",
-                    subtitle = "30m brisk walk or joint-safe session",
+                    subtitle = if (profile.jointFilter == com.steffy.reclaim.domain.JointFilter.LOW_IMPACT) {
+                        "Low-impact: flat walk, cycling or mobility (stop if pain)"
+                    } else {
+                        "30m brisk walk or joint-safe session (stop if pain)"
+                    },
                     checked = log.workoutDone,
                     onClick = onToggleWorkout,
                 )
@@ -420,8 +450,9 @@ fun CoachHabitsScreen(
         }
 
         if (filter == "All" || filter == "Meals") {
-            val mealLabels = listOf(1 to "Breakfast (Clean)", 2 to "Lunch (Clean)", 3 to "Dinner (Light & Clean)")
-            mealLabels.take(profile.mealPattern.mealCount).forEach { (slot, label) ->
+            val mealLabels = mealSlotLabels(profile.mealPattern)
+            mealLabels.forEachIndexed { idx, label ->
+                val slot = idx + 1
                 val done = when (slot) {
                     1 -> log.breakfastDone
                     2 -> log.lunchDone
@@ -439,19 +470,23 @@ fun CoachHabitsScreen(
                 }
             }
 
-            profile.cutouts.filter { it != CutoutRule.HIGH_PROTEIN }.forEach { rule ->
+            profile.cutouts.forEach { rule ->
                 val done = when (rule) {
                     CutoutRule.ZERO_SUGAR -> log.sugarFree
                     CutoutRule.NO_JUNK -> log.noJunk
                     CutoutRule.NO_LATE_EATING -> log.noLateEating
-                    CutoutRule.HIGH_PROTEIN -> true
+                    CutoutRule.HIGH_PROTEIN -> log.highProteinDone
                 }
                 item(key = rule.name) {
                     HabitActionCard(
                         icon = "🚫",
                         iconBg = Color(0xFFFCEAD9),
                         title = rule.label,
-                        subtitle = "Daily non-negotiable guardrail",
+                        subtitle = if (rule == CutoutRule.HIGH_PROTEIN) {
+                            "Hit ${profile.dailyProteinG}g protein from ${profile.dietType.proteinExamples}"
+                        } else {
+                            "Daily non-negotiable guardrail"
+                        },
                         checked = done,
                         onClick = { onToggleCutout(rule) },
                     )
@@ -477,22 +512,33 @@ fun CoachHabitsScreen(
 
     if (showStepDialog) {
         var stepText by remember { mutableStateOf(log.stepsCount.toString()) }
+        var stepError by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showStepDialog = false },
             title = { Text("Update Today's Steps") },
             text = {
                 OutlinedTextField(
                     value = stepText,
-                    onValueChange = { stepText = it },
+                    onValueChange = {
+                        stepText = it
+                        stepError = null
+                    },
                     label = { Text("Steps count") },
                     singleLine = true,
+                    isError = stepError != null,
+                    supportingText = stepError?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
             },
             confirmButton = {
                 Button(onClick = {
-                    stepText.toIntOrNull()?.let { onSetSteps(it) }
-                    showStepDialog = false
+                    val parsed = stepText.trim().toIntOrNull()
+                    if (parsed == null || parsed !in 0..50_000) {
+                        stepError = "Enter steps from 0 to 50,000."
+                    } else {
+                        onSetSteps(parsed)
+                        showStepDialog = false
+                    }
                 }) { Text("Save") }
             },
             dismissButton = {
@@ -500,6 +546,12 @@ fun CoachHabitsScreen(
             },
         )
     }
+}
+
+internal fun mealSlotLabels(pattern: MealPattern): List<String> = when (pattern) {
+    MealPattern.THREE_CLEAN_MEALS -> listOf("Breakfast (Clean)", "Lunch (Clean)", "Dinner (Light & Clean)")
+    MealPattern.TWO_MEALS_SNACK -> listOf("Meal 1 (Clean)", "Meal 2 (Clean)", "Snack / Light Meal")
+    MealPattern.IF_16_8 -> listOf("First Meal (12–4 PM)", "Second Meal (Before 8 PM)")
 }
 
 @Composable
@@ -512,6 +564,8 @@ private fun HabitActionCard(
     onClick: () -> Unit,
     trailingAction: String? = null,
     onTrailingClick: (() -> Unit)? = null,
+    trailingAction2: String? = null,
+    onTrailingClick2: (() -> Unit)? = null,
 ) {
     ReclaimGlassCard(
         cornerRadius = 20.dp,
@@ -551,6 +605,13 @@ private fun HabitActionCard(
                         text = trailingAction,
                         selected = false,
                         onClick = onTrailingClick,
+                    )
+                }
+                if (trailingAction2 != null && onTrailingClick2 != null) {
+                    ReclaimPillChip(
+                        text = trailingAction2,
+                        selected = false,
+                        onClick = onTrailingClick2,
                     )
                 }
                 PastelCheckCircle(checked = checked)

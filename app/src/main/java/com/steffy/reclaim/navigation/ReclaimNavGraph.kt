@@ -1,5 +1,6 @@
 package com.steffy.reclaim.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +18,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,6 +35,7 @@ import com.steffy.reclaim.feature.coach.CoachHabitsScreen
 import com.steffy.reclaim.feature.coach.CoachHealthScreen
 import com.steffy.reclaim.feature.coach.CoachHomeScreen
 import com.steffy.reclaim.feature.coach.CoachSleepAndCheckInScreen
+import com.steffy.reclaim.feature.coach.CoachWeightHistoryScreen
 import com.steffy.reclaim.feature.coach.HealthOnboardingFlow
 import com.steffy.reclaim.feature.coach.MentorCoachChatScreen
 import com.steffy.reclaim.ui.theme.PastelBotNavBg
@@ -44,6 +50,8 @@ fun ReclaimNavGraph(
     coachUiState: HealthCoachUiState,
     snackbarHostState: SnackbarHostState,
     remindersEnabled: Boolean,
+    hideLockScreenText: Boolean,
+    onToggleHideLockScreen: (Boolean) -> Unit,
     onToggleReminders: (Boolean) -> Unit,
     onSendTestReminder: () -> Unit,
     onExportJson: () -> Unit,
@@ -64,11 +72,14 @@ fun ReclaimNavGraph(
     onToggleCutout: (CutoutRule) -> Unit,
     onLogSleep: (Double) -> Unit,
     onLogWeight: (Double) -> Unit,
+    onUpdateWeightEntry: (String, Double) -> Unit,
     onSubmitNightCheckIn: (Int, String) -> Unit,
     onAskCoach: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val showBottomBar = !coachUiState.isLoading && !coachUiState.isOnboardingOpen
+    var showWeightHistory by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showWeightHistory) { showWeightHistory = false }
 
     ReclaimPastelBackdrop(modifier = modifier) {
         Scaffold(
@@ -126,7 +137,15 @@ fun ReclaimNavGraph(
                         modifier = Modifier.padding(contentPadding),
                     )
                 }
-                else -> {
+                else -> if (showWeightHistory) {
+                    CoachWeightHistoryScreen(
+                        state = coachUiState,
+                        onBack = { showWeightHistory = false },
+                        onLogWeight = onLogWeight,
+                        onUpdateWeightEntry = onUpdateWeightEntry,
+                        modifier = Modifier.padding(contentPadding),
+                    )
+                } else {
                     AnimatedContent(
                         targetState = selectedScreen,
                         modifier = Modifier.padding(contentPadding),
@@ -140,6 +159,7 @@ fun ReclaimNavGraph(
                                 onAddWater = onAddWater,
                                 onToggleMeal = onToggleMeal,
                                 onToggleWorkout = onToggleWorkout,
+                                onToggleCutout = onToggleCutout,
                                 onOpenHabits = { onScreenSelected(Screen.Habits) },
                                 onOpenHealth = { onScreenSelected(Screen.Health) },
                                 onOpenSleepAndCheckIn = { onScreenSelected(Screen.Sleep) },
@@ -161,12 +181,15 @@ fun ReclaimNavGraph(
                                 onToggleMeal = onToggleMeal,
                                 onSaveMealNote = onSaveMealNote,
                                 onLogWeight = onLogWeight,
+                                onOpenWeightHistory = { showWeightHistory = true },
                             )
                             Screen.Coach -> MentorCoachChatScreen(
                                 state = coachUiState,
                                 remindersEnabled = remindersEnabled,
+                                hideLockScreenText = hideLockScreenText,
                                 onAskCoach = onAskCoach,
                                 onToggleReminders = onToggleReminders,
+                                onToggleHideLockScreen = onToggleHideLockScreen,
                                 onSendTestReminder = onSendTestReminder,
                                 onEditProfile = onEditProfile,
                                 onExportJson = onExportJson,

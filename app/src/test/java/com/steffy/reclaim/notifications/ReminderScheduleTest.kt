@@ -1,6 +1,6 @@
 package com.steffy.reclaim.notifications
 
-import com.steffy.reclaim.domain.MentorTone
+import com.steffy.reclaim.domain.CoachStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -63,11 +63,11 @@ class ReminderScheduleTest {
 
     @Test
     fun lockScreenPrivacyHidesDetailedCopy() {
-        val privateCopy = ReminderSchedule.copyFor(ReminderKind.ABSENCE_48H, MentorTone.FIRM, hideLockScreenText = true)
+        val privateCopy = ReminderSchedule.copyFor(ReminderKind.ABSENCE_48H, CoachStyle.DIRECT, hideLockScreenText = true)
         assertEquals("LifeOs", privateCopy.title)
         assertFalse(privateCopy.body.contains("2 days"))
 
-        val publicCopy = ReminderSchedule.copyFor(ReminderKind.ABSENCE_48H, MentorTone.FIRM, hideLockScreenText = false)
+        val publicCopy = ReminderSchedule.copyFor(ReminderKind.ABSENCE_48H, CoachStyle.DIRECT, hideLockScreenText = false)
         assertTrue(publicCopy.title.contains("2 days"))
     }
 }

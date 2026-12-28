@@ -272,6 +272,12 @@ class HealthCoachViewModel(
         viewModelScope.launch { repository.logWeightKg(weightKg) }
     }
 
+    fun updateWeightEntry(id: String, weightKg: Double) {
+        viewModelScope.launch { repository.updateWeightEntry(id, weightKg) }
+    }
+
+    suspend fun exportBackupJson(): String = repository.exportBackupJson()
+
     fun submitNightCheckIn(moodScore: Int, note: String) {
         val day = todayFlow.value
         viewModelScope.launch { repository.submitNightCheckIn(day, moodScore, note) }

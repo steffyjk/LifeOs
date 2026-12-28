@@ -13,14 +13,20 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.steffy.reclaim.MainActivity
-import com.steffy.reclaim.domain.MentorTone
+import com.steffy.reclaim.domain.CoachStyle
+import com.steffy.reclaim.domain.TimeFormat
+import com.steffy.reclaim.profile.ProfileDates
 
 object ReclaimReminderScheduler {
     const val CHANNEL_ID = "reclaim_reminders"
     private const val PREFS_NAME = "reclaim_reminders_prefs"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_HIDE_LOCK = "hide_lock"
-    private const val KEY_TONE = "tone"
+    private const val KEY_STYLE = "coach_style"
+    private const val KEY_WAKE_MINUTES = "wake_minutes"
+    private const val KEY_SLEEP_MINUTES = "sleep_minutes"
+    private const val KEY_ONBOARDED = "onboarding_completed"
+    private const val KEY_SUBMITTED_DAY = "submitted_epoch_day"
     private const val KEY_LAST_OPEN = "last_open"
 
     fun ensureChannel(context: Context) {
@@ -38,32 +44,73 @@ object ReclaimReminderScheduler {
 
     fun loadConfig(context: Context): ReminderConfig {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return ReminderConfig(
+        val wakeMinutes = prefs.getInt(KEY_WAKE_MINUTES, TimeFormat.DEFAULT_WAKE_MINUTES)
+        val sleepMinutes = prefs.getInt(KEY_SLEEP_MINUTES, TimeFormat.DEFAULT_SLEEP_MINUTES)
+        return ReminderSchedule.configForTimes(
+            wakeMinutes = wakeMinutes,
+            sleepMinutes = sleepMinutes,
+            onboardingCompleted = prefs.getBoolean(KEY_ONBOARDED, false),
             enabled = prefs.getBoolean(KEY_ENABLED, true),
             hideLockScreenText = prefs.getBoolean(KEY_HIDE_LOCK, true),
         )
     }
 
-    fun loadTone(context: Context): MentorTone {
+    fun loadCoachStyle(context: Context): CoachStyle {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val raw = prefs.getString(KEY_TONE, MentorTone.BALANCED.name)
-        return MentorTone.entries.firstOrNull { it.name == raw } ?: MentorTone.BALANCED
+        val raw = prefs.getString(KEY_STYLE, CoachStyle.DIRECT.name)
+        return CoachStyle.entries.firstOrNull { it.name == raw } ?: CoachStyle.DIRECT
+    }
+
+    /** Syncs schedule inputs from the active profile and reschedules only after onboarding. */
+    fun syncFromProfile(
+        context: Context,
+        wakeTime: String,
+        sleepTime: String,
+        coachStyle: CoachStyle,
+        onboardingCompleted: Boolean,
+        nowMillis: Long = System.currentTimeMillis(),
+    ) {
+        val wake = TimeFormat.parseHhMm(wakeTime) ?: TimeFormat.DEFAULT_WAKE_MINUTES
+        val sleep = TimeFormat.parseHhMm(sleepTime) ?: TimeFormat.DEFAULT_SLEEP_MINUTES
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_WAKE_MINUTES, wake)
+            .putInt(KEY_SLEEP_MINUTES, sleep)
+            .putString(KEY_STYLE, coachStyle.name)
+            .putBoolean(KEY_ONBOARDED, onboardingCompleted)
+            .apply()
+        scheduleAll(context, loadConfig(context), nowMillis)
+    }
+
+    /** Stores today's submitted state so the evening reminder is suppressed after check-in. */
+    fun setDaySubmitted(context: Context, epochDay: Long, submitted: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (submitted) {
+            prefs.edit().putLong(KEY_SUBMITTED_DAY, epochDay).apply()
+        } else {
+            prefs.edit().remove(KEY_SUBMITTED_DAY).apply()
+        }
+    }
+
+    fun isTodaySubmitted(context: Context, epochDay: Long = ProfileDates.todayEpochDay()): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getLong(KEY_SUBMITTED_DAY, Long.MIN_VALUE) == epochDay
     }
 
     fun savePreferences(
         context: Context,
         enabled: Boolean? = null,
         hideLockScreenText: Boolean? = null,
-        tone: MentorTone? = null,
+        coachStyle: CoachStyle? = null,
     ) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().apply {
             enabled?.let { putBoolean(KEY_ENABLED, it) }
             hideLockScreenText?.let { putBoolean(KEY_HIDE_LOCK, it) }
-            tone?.let { putString(KEY_TONE, it.name) }
+            coachStyle?.let { putString(KEY_STYLE, it.name) }
         }.apply()
         val updated = loadConfig(context)
-        if (updated.enabled) {
+        if (updated.enabled && updated.onboardingCompleted) {
             scheduleAll(context, updated)
         } else {
             cancelAll(context)
@@ -87,7 +134,7 @@ object ReclaimReminderScheduler {
         nowMillis: Long = System.currentTimeMillis(),
     ) {
         ensureChannel(context)
-        if (!config.enabled) {
+        if (!config.enabled || !config.onboardingCompleted) {
             cancelAll(context)
             return
         }
@@ -131,8 +178,9 @@ object ReclaimReminderScheduler {
         if (!hasNotificationPermission(context)) return
         ensureChannel(context)
         val config = loadConfig(context)
-        val tone = loadTone(context)
-        val copy = ReminderSchedule.copyFor(kind, tone, config.hideLockScreenText)
+        if (kind == ReminderKind.EVENING_MIRROR && isTodaySubmitted(context)) return
+        val style = loadCoachStyle(context)
+        val copy = ReminderSchedule.copyFor(kind, style, config.hideLockScreenText)
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP

@@ -1,6 +1,8 @@
 package com.steffy.reclaim.feature.coach
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,9 +33,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +58,7 @@ import com.steffy.reclaim.core.ui.ReclaimGradientButton
 import com.steffy.reclaim.core.ui.ReclaimMascotSprite
 import com.steffy.reclaim.core.ui.ReclaimPastelBackdrop
 import com.steffy.reclaim.core.ui.ReclaimPillChip
+import com.steffy.reclaim.core.ui.WellnessDisclaimerBanner
 import com.steffy.reclaim.domain.BiologicalSex
 import com.steffy.reclaim.domain.CoachActivityLevel
 import com.steffy.reclaim.domain.CoachStyle
@@ -62,6 +71,7 @@ import com.steffy.reclaim.domain.HealthOnboardingDraft
 import com.steffy.reclaim.domain.HealthOnboardingField
 import com.steffy.reclaim.domain.JointFilter
 import com.steffy.reclaim.domain.MealPattern
+import com.steffy.reclaim.domain.TimeFormat
 import com.steffy.reclaim.domain.formatHours
 import com.steffy.reclaim.domain.formatLiters
 import com.steffy.reclaim.ui.theme.PastelMutedText
@@ -185,6 +195,7 @@ private fun WelcomeStep(onStart: () -> Unit) {
                 )
             }
         }
+        WellnessDisclaimerBanner()
     }
 }
 
@@ -204,8 +215,8 @@ private fun BodyAndGoalStep(
     val weeks = months?.let { (it * 4.33).roundToInt().coerceAtLeast(4) }
     val delta = if (cur != null && tgt != null) abs(cur - tgt) else null
     val pace = if (delta != null && weeks != null && weeks > 0) delta / weeks else null
-    val startBmi = if (cur != null && hCm != null && hCm >= 120.0) cur / (hCm / 100.0).pow(2) else null
-    val targetBmi = if (tgt != null && hCm != null && hCm >= 120.0) tgt / (hCm / 100.0).pow(2) else null
+    val startBmi = if (cur != null && hCm != null && hCm >= 120.0) HealthCoachEngine.bmi(cur, hCm) else null
+    val targetBmi = if (tgt != null && hCm != null && hCm >= 120.0) HealthCoachEngine.bmi(tgt, hCm) else null
 
     Column(
         modifier = Modifier
@@ -327,7 +338,8 @@ private fun BodyAndGoalStep(
                             color = PastelMutedText,
                         )
                     }
-                    if (isLoss && pace > 1.0) {
+                    if (isLoss && pace > HealthCoachEngine.CAUTION_PACE_KG_PER_WEEK) {
+                        val strong = pace > HealthCoachEngine.STRONG_NOTICE_PACE_KG_PER_WEEK
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -336,7 +348,11 @@ private fun BodyAndGoalStep(
                                 .padding(10.dp),
                         ) {
                             Text(
-                                text = "⚠️ Ambitious pace (> 1.0 kg/wk). Coach locks a safe calorie floor, protein target & 7.5h sleep.",
+                                text = if (strong) {
+                                    "⚠️ Ambitious pace (> 1.0 kg/wk). Coach locks a safe calorie floor, protein target & 7.5h sleep. Aim for 0.5–0.75 kg/wk."
+                                } else {
+                                    "⚠️ Fast pace (> 0.75 kg/wk). Slightly above the gentle guide — keep your calorie floor and protein target."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
                                 color = PastelWarningInk,
@@ -454,19 +470,24 @@ private fun FoodAndRoutineStep(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PastelField(
+                    TimeField(
                         label = "Wake Time",
                         value = draft.wakeTime,
                         modifier = Modifier.weight(1f),
-                        onValueChange = { onDraftChange(draft.copy(wakeTime = it)) },
+                        onChange = { onDraftChange(draft.copy(wakeTime = it)) },
                     )
-                    PastelField(
+                    TimeField(
                         label = "Sleep Time",
                         value = draft.sleepTime,
                         modifier = Modifier.weight(1f),
-                        onValueChange = { onDraftChange(draft.copy(sleepTime = it)) },
+                        onChange = { onDraftChange(draft.copy(sleepTime = it)) },
                     )
                 }
+                Text(
+                    "Reminders follow these times: morning is wake + 30 min, evening is bedtime - 60 min.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PastelMutedText,
+                )
             }
         }
 
@@ -612,6 +633,7 @@ private fun TargetPreviewStep(
         }
 
         Spacer(Modifier.height(4.dp))
+        WellnessDisclaimerBanner()
         ReclaimGradientButton(
             text = "Lock Plan & Start Day 1 →",
             onClick = onLock,
@@ -647,6 +669,54 @@ private fun PlanRowCard(
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    val normalized = TimeFormat.normalizeOrDefault(value, TimeFormat.DEFAULT_WAKE_MINUTES)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = PastelMutedText)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = 0.62f))
+                .border(1.dp, Color(0xFFDCD0F2), RoundedCornerShape(14.dp))
+                .clickable { showPicker = true }
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+        ) {
+            Text(normalized, style = MaterialTheme.typography.bodyLarge, color = PastelPlumText)
+        }
+    }
+    if (showPicker) {
+        val minutes = TimeFormat.parseHhMm(normalized) ?: TimeFormat.DEFAULT_WAKE_MINUTES
+        val pickerState = rememberTimePickerState(
+            initialHour = minutes / 60,
+            initialMinute = minutes % 60,
+            is24Hour = true,
+        )
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text(label) },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                Button(onClick = {
+                    onChange(TimeFormat.formatHhMm(pickerState.hour * 60 + pickerState.minute))
+                    showPicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 

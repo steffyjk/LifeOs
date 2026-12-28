@@ -55,6 +55,7 @@ import com.steffy.reclaim.core.ui.ReclaimMascotSprite
 import com.steffy.reclaim.core.ui.ReclaimPastelProgressBar
 import com.steffy.reclaim.core.ui.ReclaimPillChip
 import com.steffy.reclaim.core.ui.ReclaimWeightTrendChart
+import com.steffy.reclaim.core.ui.WellnessDisclaimerBanner
 import com.steffy.reclaim.domain.formatHours
 import com.steffy.reclaim.domain.formatLiters
 import com.steffy.reclaim.ui.theme.PastelLavenderBg
@@ -68,6 +69,8 @@ import com.steffy.reclaim.ui.theme.PastelTileMealBg
 import com.steffy.reclaim.ui.theme.PastelWarningBg
 import com.steffy.reclaim.ui.theme.PastelWarningBgEnd
 import com.steffy.reclaim.ui.theme.PastelWarningInk
+import com.steffy.reclaim.weight.WeightInputError
+import com.steffy.reclaim.weight.WeightValidation
 import java.util.Locale
 
 @Composable
@@ -77,6 +80,7 @@ fun CoachHealthScreen(
     onToggleMeal: (Int) -> Unit,
     onSaveMealNote: (String) -> Unit,
     onLogWeight: (Double) -> Unit,
+    onOpenWeightHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val profile = state.profile ?: return
@@ -101,6 +105,8 @@ fun CoachHealthScreen(
                 subtitle = String.format(Locale.US, "Target %.1f kg in %d months · %s", profile.targetWeightKg, profile.durationMonths, plan.expectedWeeklyRangeLabel),
             )
         }
+
+        item { WellnessDisclaimerBanner() }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -166,7 +172,12 @@ fun CoachHealthScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Meals Today (${profile.dietType.label})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = PastelPlumText)
-                                Text("${log.mealsCompleted} / ${profile.mealPattern.mealCount}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = PastelPurpleEnd)
+                                Text(
+                                    "${log.mealsCompletedFor(profile.mealPattern.mealCount)} / ${profile.mealPattern.mealCount}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = PastelPurpleEnd,
+                                )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 MealCircleChip("🥗", "B", log.breakfastDone) { onToggleMeal(1) }
@@ -180,10 +191,19 @@ fun CoachHealthScreen(
                 }
 
                 item {
-                    ReclaimGradientButton(
-                        text = "Log Today's Weight (kg)",
-                        onClick = { showWeightDialog = true },
-                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ReclaimGradientButton(
+                            text = "Log Today's Weight (kg)",
+                            onClick = { showWeightDialog = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(
+                            onClick = onOpenWeightHistory,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Weight History")
+                        }
+                    }
                 }
             }
 
@@ -199,13 +219,10 @@ fun CoachHealthScreen(
                     }
                 }
 
-                val mealRows = listOf(1 to "Breakfast", 2 to "Lunch", 3 to "Dinner")
-                mealRows.take(profile.mealPattern.mealCount).forEach { (slot, label) ->
-                    val done = when (slot) {
-                        1 -> log.breakfastDone
-                        2 -> log.lunchDone
-                        else -> log.dinnerDone
-                    }
+                val mealRows = mealSlotLabels(profile.mealPattern)
+                mealRows.forEachIndexed { idx, label ->
+                    val slot = idx + 1
+                    val done = log.isMealSlotDone(slot)
                     item(key = "meal_tab_$slot") {
                         ReclaimGlassCard(contentPadding = PaddingValues(14.dp), onClick = { onToggleMeal(slot) }) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -220,18 +237,19 @@ fun CoachHealthScreen(
                 }
 
                 item {
-                    var notes by remember(log.epochDay, log.mealNotes) { mutableStateOf(log.mealNotes) }
+                    var notes by remember(log.epochDay, log.mealNotes) { mutableStateOf(log.mealNotes.take(240)) }
                     ReclaimGlassCard(contentPadding = PaddingValues(14.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Quick Meal Note", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = PastelPlumText)
                             OutlinedTextField(
                                 value = notes,
-                                onValueChange = { notes = it },
+                                onValueChange = { notes = it.take(240) },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = { Text("e.g. Dal + 2 rotis + curd, 120g paneer...") },
+                                supportingText = { Text("${notes.length}/240") },
                                 shape = RoundedCornerShape(14.dp),
                             )
-                            OutlinedButton(onClick = { onSaveMealNote(notes) }) {
+                            OutlinedButton(onClick = { onSaveMealNote(notes.take(240)) }) {
                                 Text("Save Note")
                             }
                         }
@@ -295,12 +313,22 @@ fun CoachHealthScreen(
             },
             confirmButton = {
                 Button(onClick = {
-                    val v = input.trim().toDoubleOrNull()
-                    if (v == null || v !in 30.0..300.0) {
-                        error = "Enter a valid weight between 30 and 300 kg."
-                    } else {
-                        onLogWeight(v)
-                        showWeightDialog = false
+                    when (val parsed = WeightValidation.parseKilograms(input)) {
+                        is WeightValidation.Result.Invalid -> {
+                            error = when (parsed.error) {
+                                WeightInputError.InvalidNumber -> "Enter a number in kg."
+                                WeightInputError.TooPrecise -> "Use at most 1 decimal place (e.g. 72.5)."
+                                WeightInputError.OutsideSupportedRange -> "Enter a valid weight between 30 and 300 kg."
+                            }
+                        }
+                        is WeightValidation.Result.Valid -> {
+                            if (parsed.weightKg !in 30.0..300.0) {
+                                error = "Enter a valid weight between 30 and 300 kg."
+                            } else {
+                                onLogWeight(parsed.weightKg)
+                                showWeightDialog = false
+                            }
+                        }
                     }
                 }) { Text("Save Weight") }
             },
@@ -352,7 +380,7 @@ fun CoachSleepAndCheckInScreen(
     val profile = state.profile ?: return
     val log = state.todayLog
     var mood by remember(log.epochDay, log.moodScore) { mutableIntStateOf(log.moodScore.coerceIn(1, 5)) }
-    var note by remember(log.epochDay, log.nightNote) { mutableStateOf(log.nightNote) }
+    var note by remember(log.epochDay, log.nightNote) { mutableStateOf(log.nightNote.take(280)) }
 
     val weekDays = remember(state.todayEpochDay, state.weekLogs) {
         val byDay = state.weekLogs.associateBy { it.epochDay }
@@ -517,15 +545,16 @@ fun CoachSleepAndCheckInScreen(
 
                     OutlinedTextField(
                         value = note,
-                        onValueChange = { note = it },
+                        onValueChange = { note = it.take(280) },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Optional 1-line note about today...") },
+                        supportingText = { Text("${note.length}/280") },
                         shape = RoundedCornerShape(14.dp),
                     )
 
                     ReclaimGradientButton(
                         text = if (log.submittedAt != null) "Update Today's Check-In ✓" else "Submit Day & Lock Score",
-                        onClick = { onSubmitCheckIn(mood, note) },
+                        onClick = { onSubmitCheckIn(mood, note.take(280)) },
                     )
                 }
             }
@@ -538,8 +567,10 @@ fun CoachSleepAndCheckInScreen(
 fun MentorCoachChatScreen(
     state: HealthCoachUiState,
     remindersEnabled: Boolean,
+    hideLockScreenText: Boolean,
     onAskCoach: (String) -> Unit,
     onToggleReminders: (Boolean) -> Unit,
+    onToggleHideLockScreen: (Boolean) -> Unit,
     onSendTestReminder: () -> Unit,
     onEditProfile: () -> Unit,
     onExportJson: () -> Unit,
@@ -663,9 +694,16 @@ fun MentorCoachChatScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Daily Reminders", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PastelPlumText)
-                            Text("Wake ${profile.wakeTime} · Bedtime ${profile.sleepTime}", style = MaterialTheme.typography.bodySmall, color = PastelMutedText)
+                            Text(formatReminderTimesLabel(profile.wakeTime, profile.sleepTime), style = MaterialTheme.typography.bodySmall, color = PastelMutedText)
                         }
                         Switch(checked = remindersEnabled, onCheckedChange = onToggleReminders)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Hide Text on Lock Screen", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PastelPlumText)
+                            Text("Shows only a private nudge until you unlock.", style = MaterialTheme.typography.bodySmall, color = PastelMutedText)
+                        }
+                        Switch(checked = hideLockScreenText, onCheckedChange = onToggleHideLockScreen)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onEditProfile, modifier = Modifier.weight(1f)) {
@@ -682,5 +720,17 @@ fun MentorCoachChatScreen(
             }
             Spacer(Modifier.height(12.dp))
         }
+
+        item { WellnessDisclaimerBanner() }
     }
+}
+
+private fun formatReminderTimesLabel(wakeTime: String, sleepTime: String): String {
+    val wake = com.steffy.reclaim.domain.TimeFormat.parseHhMm(wakeTime)
+        ?: com.steffy.reclaim.domain.TimeFormat.DEFAULT_WAKE_MINUTES
+    val sleep = com.steffy.reclaim.domain.TimeFormat.parseHhMm(sleepTime)
+        ?: com.steffy.reclaim.domain.TimeFormat.DEFAULT_SLEEP_MINUTES
+    val morning = com.steffy.reclaim.domain.TimeFormat.formatHhMm(wake + 30)
+    val evening = com.steffy.reclaim.domain.TimeFormat.formatHhMm(sleep - 60)
+    return "Morning $morning · Evening $evening (from wake $wakeTime & bed $sleepTime)"
 }

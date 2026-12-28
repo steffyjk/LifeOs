@@ -195,16 +195,10 @@ data class HealthCoachProfile(
         get() = ((lostOrGainedKg / totalTargetDeltaKg).coerceIn(0.0, 1.0)).toFloat()
 
     val currentBmi: Double
-        get() {
-            val h = (heightCm / 100.0).coerceAtLeast(0.5)
-            return round1(currentWeightKg / (h * h))
-        }
+        get() = HealthCoachEngine.bmi(currentWeightKg, heightCm)
 
     val targetBmi: Double
-        get() {
-            val h = (heightCm / 100.0).coerceAtLeast(0.5)
-            return round1(targetWeightKg / (h * h))
-        }
+        get() = HealthCoachEngine.bmi(targetWeightKg, heightCm)
 
     fun toOnboardingInput() = HealthOnboardingInput(
         name = name,
@@ -226,6 +220,25 @@ data class HealthCoachProfile(
     )
 }
 
+enum class PlateCheckAction {
+    WATER,
+    STEPS,
+    MEALS,
+    WORKOUT,
+    SLEEP,
+    SUGAR_FREE,
+    NO_JUNK,
+    NO_LATE_EATING,
+    HIGH_PROTEIN,
+}
+
+@Immutable
+data class PlateCheckItem(
+    val action: PlateCheckAction,
+    val label: String,
+    val done: Boolean,
+)
+
 @Immutable
 data class DailyHealthLog(
     val epochDay: Long,
@@ -240,6 +253,7 @@ data class DailyHealthLog(
     val sugarFree: Boolean = false,
     val noJunk: Boolean = false,
     val noLateEating: Boolean = false,
+    val highProteinDone: Boolean = false,
     val submittedAt: Long? = null,
     val moodScore: Int = 4,
     val nightNote: String = "",
@@ -247,27 +261,72 @@ data class DailyHealthLog(
     val mealsCompleted: Int
         get() = listOf(breakfastDone, lunchDone, dinnerDone).count { it }
 
-    fun plateChecks(profile: HealthCoachProfile): List<Pair<String, Boolean>> {
+    fun mealsCompletedFor(mealCount: Int): Int =
+        listOf(breakfastDone, lunchDone, dinnerDone).take(mealCount.coerceIn(1, 3)).count { it }
+
+    fun nextIncompleteMealSlot(mealCount: Int): Int? {
+        for (slot in 1..mealCount.coerceIn(1, 3)) {
+            val done = when (slot) {
+                1 -> breakfastDone
+                2 -> lunchDone
+                else -> dinnerDone
+            }
+            if (!done) return slot
+        }
+        return null
+    }
+
+    fun isMealSlotDone(slot: Int): Boolean = when (slot) {
+        1 -> breakfastDone
+        2 -> lunchDone
+        else -> dinnerDone
+    }
+
+    fun plateChecks(profile: HealthCoachProfile): List<PlateCheckItem> {
+        val mealCount = profile.mealPattern.mealCount.coerceIn(1, 3)
         val items = mutableListOf(
-            "Drink ${formatLiters(profile.dailyWaterMl)} water" to (waterMl >= profile.dailyWaterMl),
-            "Walk ${profile.dailyStepsTarget} steps" to (stepsCount >= profile.dailyStepsTarget),
-            "${profile.mealPattern.mealCount} clean ${profile.dietType.label.lowercase()} meals" to (mealsCompleted >= profile.mealPattern.mealCount),
-            "Daily cardio / movement" to workoutDone,
-            "Sleep ${formatHours(profile.dailySleepHours)}+" to (sleepHours >= profile.dailySleepHours),
+            PlateCheckItem(
+                action = PlateCheckAction.WATER,
+                label = "Drink ${formatLiters(profile.dailyWaterMl)} water",
+                done = waterMl >= profile.dailyWaterMl,
+            ),
+            PlateCheckItem(
+                action = PlateCheckAction.STEPS,
+                label = "Walk ${profile.dailyStepsTarget} steps",
+                done = stepsCount >= profile.dailyStepsTarget,
+            ),
+            PlateCheckItem(
+                action = PlateCheckAction.MEALS,
+                label = "$mealCount clean ${profile.dietType.label.lowercase()} meals",
+                done = mealsCompletedFor(mealCount) >= mealCount,
+            ),
+            PlateCheckItem(
+                action = PlateCheckAction.WORKOUT,
+                label = "Daily cardio / movement",
+                done = workoutDone,
+            ),
+            PlateCheckItem(
+                action = PlateCheckAction.SLEEP,
+                label = "Sleep ${formatHours(profile.dailySleepHours)}+",
+                done = sleepHours >= profile.dailySleepHours,
+            ),
         )
         if (CutoutRule.ZERO_SUGAR in profile.cutouts) {
-            items += "Zero added sugar" to sugarFree
+            items += PlateCheckItem(PlateCheckAction.SUGAR_FREE, "Zero added sugar", sugarFree)
         }
         if (CutoutRule.NO_JUNK in profile.cutouts) {
-            items += "No fried / junk food" to noJunk
+            items += PlateCheckItem(PlateCheckAction.NO_JUNK, "No fried / junk food", noJunk)
         }
         if (CutoutRule.NO_LATE_EATING in profile.cutouts) {
-            items += "No food after 8:30 PM" to noLateEating
+            items += PlateCheckItem(PlateCheckAction.NO_LATE_EATING, "No food after 8:30 PM", noLateEating)
+        }
+        if (CutoutRule.HIGH_PROTEIN in profile.cutouts) {
+            items += PlateCheckItem(PlateCheckAction.HIGH_PROTEIN, "High-protein focus", highProteinDone)
         }
         return items
     }
 
-    fun doneCount(profile: HealthCoachProfile): Int = plateChecks(profile).count { it.second }
+    fun doneCount(profile: HealthCoachProfile): Int = plateChecks(profile).count { it.done }
     fun totalCount(profile: HealthCoachProfile): Int = plateChecks(profile).size
     fun completionFraction(profile: HealthCoachProfile): Float {
         val total = totalCount(profile)
@@ -278,6 +337,14 @@ data class DailyHealthLog(
 }
 
 object HealthCoachEngine {
+    const val CAUTION_PACE_KG_PER_WEEK = 0.75
+    const val STRONG_NOTICE_PACE_KG_PER_WEEK = 1.0
+
+    fun bmi(weightKg: Double, heightCm: Double): Double {
+        val h = (heightCm / 100.0).coerceAtLeast(0.5)
+        return round1(weightKg / (h * h))
+    }
+
     fun validateBodyStep(draft: HealthOnboardingDraft): Map<HealthOnboardingField, String> {
         val errors = mutableMapOf<HealthOnboardingField, String>()
         val cleanName = draft.name.trim()
@@ -324,8 +391,8 @@ object HealthCoachEngine {
             foodEnvironment = draft.foodEnvironment,
             activityLevel = draft.activityLevel,
             jointFilter = draft.jointFilter,
-            wakeTime = draft.wakeTime,
-            sleepTime = draft.sleepTime,
+            wakeTime = TimeFormat.normalizeOrDefault(draft.wakeTime, TimeFormat.DEFAULT_WAKE_MINUTES),
+            sleepTime = TimeFormat.normalizeOrDefault(draft.sleepTime, TimeFormat.DEFAULT_SLEEP_MINUTES),
             cutouts = draft.cutouts,
             coachStyle = draft.coachStyle,
         )
@@ -356,14 +423,20 @@ object HealthCoachEngine {
         val dailyWaterMl = ((rawWater + 125) / 250) * 250
         val dailyStepsTarget = input.activityLevel.startingSteps
 
-        val hM = (input.heightCm / 100.0).coerceAtLeast(0.5)
-        val startBmi = round1(input.currentWeightKg / (hM.pow(2)))
-        val targetBmi = round1(input.targetWeightKg / (hM.pow(2)))
+        val startBmi = bmi(input.currentWeightKg, input.heightCm)
+        val targetBmi = bmi(input.targetWeightKg, input.heightCm)
 
         val guardrail = when {
-            isLoss && requiredPace > 1.0 -> String.format(
+            isLoss && requiredPace > STRONG_NOTICE_PACE_KG_PER_WEEK -> String.format(
                 Locale.US,
-                "Ambitious pace (-%.2f kg/wk). Safe floor (%d kcal), %dg protein, and 7.5h sleep stay locked.",
+                "Ambitious pace (-%.2f kg/wk). Safe floor (%d kcal), %dg protein, and 7.5h sleep stay locked. Aim for 0.5–0.75 kg/wk for steady progress.",
+                requiredPace,
+                safeFloor,
+                dailyProteinG,
+            )
+            isLoss && requiredPace > CAUTION_PACE_KG_PER_WEEK -> String.format(
+                Locale.US,
+                "Fast pace (-%.2f kg/wk). Slightly above the gentle 0.75 kg/wk guide — keep your %d kcal floor and %dg protein.",
                 requiredPace,
                 safeFloor,
                 dailyProteinG,
@@ -467,7 +540,7 @@ object HealthCoachEngine {
         val q = query.trim().lowercase(Locale.US)
         val stepsLeft = (profile.dailyStepsTarget - todayLog.stepsCount).coerceAtLeast(0)
         val waterLeftMl = (profile.dailyWaterMl - todayLog.waterMl).coerceAtLeast(0)
-        val mealsLeft = (profile.mealPattern.mealCount - todayLog.mealsCompleted).coerceAtLeast(0)
+        val mealsLeft = (profile.mealPattern.mealCount - todayLog.mealsCompletedFor(profile.mealPattern.mealCount)).coerceAtLeast(0)
         val onPlateWeek = weekLogs.count { it.isOnPlateDay(profile) }
         val direct = profile.coachStyle == CoachStyle.DIRECT
 

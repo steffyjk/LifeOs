@@ -2,6 +2,7 @@ package com.steffy.reclaim
 
 import android.app.Application
 import com.steffy.reclaim.data.coach.HealthCoachRepository
+import com.steffy.reclaim.data.coach.PreferencesStore
 import com.steffy.reclaim.data.coach.RoomHealthCoachRepository
 import com.steffy.reclaim.data.profile.ProfileRepository
 import com.steffy.reclaim.data.profile.RoomProfileRepository
@@ -27,6 +28,6 @@ class ReclaimApplication : Application() {
         profileRepository = profileRepo
         weightRepository = profileRepo
         reclaimRepository = RoomReclaimRepository(database)
-        healthCoachRepository = RoomHealthCoachRepository(database)
+        healthCoachRepository = RoomHealthCoachRepository(database, PreferencesStore(this))
     }
 }
