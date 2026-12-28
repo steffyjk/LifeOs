@@ -184,20 +184,20 @@
 
 ---
 
-### `PDR-002` — Major Domain Expansion Prioritization (P0 Core Fixes -> P1 Core Health -> P2 Intelligence -> P3 Planner)
-- **Status:** Accepted
-- **Context:** LifeOs needs core reliability repairs (`AUD-A01`, `AUD-A02`, `AUD-C01`, `AUD-C02`, `AUD-E01`) alongside expansion into 6 major domains evaluated in `01-product-assessment.md`: Workouts, Meal/Food Diary, Habit Intelligence, Analytics, Offline Coach, and Daily Planning. Attempting to build all 6 simultaneously before fixing broken backups and daily logging bugs would compound user distrust.
+### `PDR-002` — Health — Weight Loss First Prioritization (P0 Core Fixes -> P1/P2 Weight-Loss Core -> Deferred Lifestyle Planner)
+- **Status:** Accepted (Updated for Health — Weight Loss Priority)
+- **Context:** LifeOs needs core reliability repairs (`AUD-A01`, `AUD-A02`, `AUD-C01`, `AUD-C02`, `AUD-E01`) alongside domain expansion. Per the latest product direction, the **active focus is strictly Health — Weight Loss** (calorie/protein deficit adherence, joint-safe fat-loss movement, 7-day moving-average weight tracking, adaptive weight-loss recalibration, and weight-loss mentor coaching). Attempting to build general lifestyle domains (like a Daily Time-Block Planner) before perfecting the weight-loss loop would dilute focus and delay user impact.
 - **Options Considered:**
-  1. Build Daily Planner and Analytics first to restore RECLAIM v1 feature parity immediately.
-  2. Sequence delivery strictly by user transformation impact & trust:
-     - **P0 (Phases 0–1):** Core Reliability, Safety & Architecture Foundations — fix JSON backup (`v4` + SAF), fix daily bugs (`Today's Focus`, `IF_16_8` `3/2`, `HIGH_PROTEIN`, `editProfile` weight sync, input validation), wire `wakeTime`/`sleepTime` reminders + `hideLockScreenText`, surface `WeightHistory`, add wellness disclaimers, and ship Architecture/A11y foundations (`AppContainer`, typed Nav, semantic tokens, `MigrationTestHelper` `1->4`).
-     - **P1 (Phases 2–4):** **Phase 2 (`v5`)** Workout Planning & Joint-Safe Library; **Phase 3 (`v6`)** Meal & Food Diary / Local Nutrition Estimator; **Phase 4 (`v7` part 1)** Habit Intelligence, Resilient `6/7` Streaks, 48h Comeback Engine & Full Transactional Backup/Restore (`PR-4.3`, optional `.lifeos` `BackupCrypto`).
-     - **P2 (Phase 5):** **Rich Offline Analytics & Correlations** (`weekly_reviews`) and **Expanded Deterministic Mentor Coach** (Room-persisted `coach_messages` + multi-intent NLU + action chips).
-     - **P3 (Phase 6):** **Daily Planning & Time-Blocked Execution** (`daily_plan_blocks`, reclaiming `InsightsEngine` capacity/buffer ergonomics cleanly without v1 XP/GP clutter) + optional Biometric App Lock & R8 Release Hardening.
+  1. Build Daily Planner and general lifestyle features alongside Health — Weight Loss.
+  2. Sequence delivery strictly around **Health — Weight Loss** impact & trust:
+     - **P0 (Phases 0–1) — Weight-Loss Loop Reliability & Foundations:** Fix JSON backup (`v4` + SAF), fix daily weight-loss tracking bugs (`Today's Focus`, `IF_16_8` `3/2`, `HIGH_PROTEIN`, `editProfile` `currentWeightKg` sync, input validation), wire `wakeTime`/`sleepTime` reminders + `hideLockScreenText`, surface `WeightHistory`, add wellness disclaimers (`PDR-001`), and ship Architecture/A11y foundations (`AppContainer`, typed Nav, semantic tokens, `MigrationTestHelper` `1->4`).
+     - **P1 (Phases 2–4) — Core Weight-Loss Execution:** **Phase 2 (`v5`)** Joint-Safe Fat-Loss & Step/Mobility Workouts; **Phase 3 (`v6`)** Meal & Food Diary / Local Indian & Global Calorie-Protein Estimator; **Phase 4 (`v7` part 1)** Weight-Loss Habit Intelligence, Resilient `6/7` Streaks, 48h Comeback Engine, Adaptive Weight Recalibration (`currentWeightKg`), & Full Transactional Backup/Restore (`PR-4.3`).
+     - **P2 (Phase 5) — Weight-Loss Intelligence & Coaching:** **7-Day Moving-Average Weight Analytics & Correlations** (`weekly_reviews`) and **Persisted Weight-Loss Mentor Coach** (`coach_messages` + multi-intent NLU + action chips + Evening Dark Lavender mode).
+     - **Deferred / Optional Post-Weight-Loss (`P3`, Phase 6):** **Daily Time-Block Planner** (`daily_plan_blocks`) and optional Biometric App Lock remain explicitly deferred until the Health — Weight Loss experience (`Phases 0–5`) is shipped and validated; **R8 Release Hardening** (`PR-6.2`) can execute immediately after Phase 5 for the Weight-Loss release.
 - **Decision:** Adopt **Option 2**.
 - **Trade-offs / Consequences:**
-  - *Pros:* Eliminates data-loss and daily-trust bugs before adding new tables; prioritizes highest-value weight/habit/food/workout capabilities (`5/5` user value in `01-product-assessment.md`) first; keeps v1 RPG XP/GP clutter retired.
-  - *Cons:* General Daily Time-Block Planning arrives in Phase 6 rather than earlier phases (acceptable since LifeOs is positioned first as a Health Transformation & Accountability Coach).
+  - *Pros:* Concentrates 100% of engineering effort on the Health — Weight Loss transformation loop (`5/5` user value in `01-product-assessment.md`), eliminates data-loss and daily-trust bugs before adding new tables, and avoids general-productivity scope creep.
+  - *Cons:* General Daily Time-Block Planning is deferred beyond the Weight-Loss release (reversible anytime after Phase 5).
 - **Cross-References:** `AUD-A01..A04`, `AUD-C01..C04`, `AUD-E01..E05`, `AUD-J01`, `TD-01..TD-23`
 - **Offline / Zero-Paid-API Compliance Check:** Compliant — all 6 domains operate 100% offline with local assets and deterministic Kotlin engines.
 

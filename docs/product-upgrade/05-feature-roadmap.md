@@ -15,13 +15,13 @@ Guided by `PDR-002` and the 8-criteria evaluation in `01-product-assessment.md �
 
 | Phase | Priority | Theme & Key Deliverables | Target Room Version | Key `AUD-*` / `TD-*` Resolved | Est. Effort |
 |---|---|---|---|---|---|
-| **Phase 0** | **P0** | Immediate Trust, Bug Fixes, Safe Backup Export & Wellness Disclaimers | `v4` (no schema bump) | `AUD-A01..A03`, `AUD-C01..C04`, `AUD-D03`, `AUD-E01..E02`, `AUD-E04`, `AUD-F04`, `AUD-H01..H02`, `AUD-J01..J02`; `TD-01..02`, `TD-05..09`, `TD-12..17` | `8–10d` |
-| **Phase 1** | **P0 / P1** | Architecture Foundation (`AppContainer`, Typed Nav), Design System (`LocalReclaimTokens`, A11y, `strings.xml`), `MigrationTestHelper` & UI Test Net, Legacy Cleanup | `v4` (`1->2->3->4` verified; `v5` prep) | `AUD-B01..B04`, `AUD-C05`, `AUD-D01..D04`, `AUD-G01..G03`, `AUD-H04`, `AUD-I01..I03`, `AUD-J03`; `TD-01..05`, `TD-10..13`, `TD-16`, `TD-18..23` | `12–15d` |
-| **Phase 2** | **P1** | Workout Planning & Joint-Safe Exercise Library + `v5` Schema Rollout | **`v5`** (`MIGRATION_4_5`) | `AUD-A02` (DB col), `AUD-A04`, `AUD-E03`, `AUD-F02`, `AUD-F03`; `TD-07`, `TD-08`, `TD-23` | `7–9d` |
-| **Phase 3** | **P1** | Meal & Food Diary + Local Indian/Global Nutrition Estimator | **`v6`** (`MIGRATION_5_6`) | `AUD-A04`, `AUD-E03`, `AUD-F03`; `TD-08`, `TD-23` | `9–12d` |
-| **Phase 4** | **P1 / P2** | Habit Intelligence, `6/7` Resilient Streaks, Comeback Engine & SAF/Encrypted Restore | **`v7`** (`MIGRATION_6_7` Step A) | `AUD-C03`, `AUD-E05`, `AUD-F04`, `AUD-H01`, `AUD-H03`; `TD-06`, `TD-09`, `TD-14`, `TD-15`, `TD-16` | `7–9d` |
-| **Phase 5** | **P2** | Rich Offline Analytics, 7-Day Moving Avg, Persisted Multi-Intent Mentor Coach & Evening Lavender Mode | **`v7`** (incl. `coach_messages`) | `AUD-A04`, `AUD-D01`, `AUD-D04`, `AUD-E04`; `TD-14`, `TD-22`, `TD-23` | `8–10d` |
-| **Phase 6** | **P3** | Calm Daily Planning & Time-Blocked Execution, Optional Biometric Lock & R8 Release Hardening | **`v7`** (incl. `daily_plan_blocks`) | `AUD-A04`, `AUD-H03`, `AUD-J03`; `TD-16`, `TD-19`, `TD-21` | `7–9d` |
+| **Phase 0** | **P0 (Weight-Loss Core)** | Immediate Trust, Weight-Loss Loop Bug Fixes, Safe Backup Export & Wellness Disclaimers | `v4` (no schema bump) | `AUD-A01..A03`, `AUD-C01..C04`, `AUD-D03`, `AUD-E01..E02`, `AUD-E04`, `AUD-F04`, `AUD-H01..H02`, `AUD-J01..J02`; `TD-01..02`, `TD-05..09`, `TD-12..17` | `8–10d` |
+| **Phase 1** | **P0 / P1 (Foundation)** | Architecture Foundation (`AppContainer`, Typed Nav), Design System (`LocalReclaimTokens`, A11y, `strings.xml`), `MigrationTestHelper` & UI Test Net, Legacy Cleanup | `v4` (`1->2->3->4` verified; `v5` prep) | `AUD-B01..B04`, `AUD-C05`, `AUD-D01..D04`, `AUD-G01..G03`, `AUD-H04`, `AUD-I01..I03`, `AUD-J03`; `TD-01..05`, `TD-10..13`, `TD-16`, `TD-18..23` | `12–15d` |
+| **Phase 2** | **P1 (Weight-Loss Core)** | Joint-Safe Fat-Loss Workout Planning & Exercise Library + `v5` Schema Rollout | **`v5`** (`MIGRATION_4_5`) | `AUD-A02` (DB col), `AUD-A04`, `AUD-E03`, `AUD-F02`, `AUD-F03`; `TD-07`, `TD-08`, `TD-23` | `7–9d` |
+| **Phase 3** | **P1 (Weight-Loss Core)** | Meal & Food Diary + Local Indian/Global Calorie & Protein Estimator | **`v6`** (`MIGRATION_5_6`) | `AUD-A04`, `AUD-E03`, `AUD-F03`; `TD-08`, `TD-23` | `9–12d` |
+| **Phase 4** | **P1 / P2 (Weight-Loss Core)** | Weight-Loss Habit Intelligence, `6/7` Resilient Streaks, Comeback Engine, Adaptive Weight Recalibration & SAF/Encrypted Restore | **`v7`** (`MIGRATION_6_7` Step A) | `AUD-C03`, `AUD-E05`, `AUD-F04`, `AUD-H01`, `AUD-H03`; `TD-06`, `TD-09`, `TD-14`, `TD-15`, `TD-16` | `7–9d` |
+| **Phase 5** | **P2 (Weight-Loss Intel)** | 7-Day Moving Avg Weight Analytics, Correlations, Persisted Multi-Intent Weight-Loss Mentor Coach & Evening Lavender Mode | **`v7`** (incl. `coach_messages`) | `AUD-A04`, `AUD-D01`, `AUD-D04`, `AUD-E04`; `TD-14`, `TD-22`, `TD-23` | `8–10d` |
+| **Phase 6** | **P3 (Deferred / Optional)** | **Deferred Post-Weight-Loss:** Calm Daily Time-Block Planner & Optional Biometric Lock; **R8 Release Hardening** runs right after Phase 5 for Weight-Loss release | **`v7`** (incl. `daily_plan_blocks`) | `AUD-A04`, `AUD-H03`, `AUD-J03`; `TD-16`, `TD-19`, `TD-21` | `7–9d` (`2–3d` R8 only) |
 
 *(Note on `v7` rollout per `ADR-006`: Phases 4–6 target the unified `v7` relational tables `habit_streaks`, `weekly_reviews`, `coach_messages`, and `daily_plan_blocks`. If Phases 4, 5, and 6 ship in separate Play Store releases, each release bumps Room sequentially `v7 -> v8 -> v9` with dedicated `MigrationTestHelper`-verified scripts; see `06-implementation-plan.md §3`.)*
 
@@ -281,9 +281,11 @@ Guided by `PDR-002` and the 8-criteria evaluation in `01-product-assessment.md �
 
 ---
 
-### Phase 6 — Daily Planning & Time-Blocked Execution + Release Hardening (`P3`)
+### Phase 6 — Daily Planning & Time-Blocked Execution (Deferred) + Release Hardening (`P3`)
 
 #### Phase Summary (`P6`)
+> **Health — Weight Loss Priority Note (`PDR-002`):** `F6.1` (Daily Time-Block Planner) and `F6.2` (Optional Biometric Lock) are **explicitly deferred** until the Health — Weight Loss core (`Phases 0–5`) is shipped. `F6.3` (R8 Release Minification & Regression Gate, `PR-6.2`) should execute immediately after `Phase 5` for the Weight-Loss release.
+
 1. **Objectives:** Reclaim the strongest capacity/buffer ergonomics of `PlanEngine`/`InsightsEngine` into a calm, health-aligned Daily Time-Block Scheduler (without v1 RPG XP/GP clutter), add optional device biometric app lock, and complete R8/ProGuard & release-grade hardening.
 2. **Priority:** `P3` (Holistic LifeOS expansion + final Play-ready release hardening).
 3. **Features & User Value:**
