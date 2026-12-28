@@ -1,6 +1,8 @@
 package com.steffy.reclaim
 
 import android.app.Application
+import com.steffy.reclaim.data.coach.HealthCoachRepository
+import com.steffy.reclaim.data.coach.RoomHealthCoachRepository
 import com.steffy.reclaim.data.profile.ProfileRepository
 import com.steffy.reclaim.data.profile.RoomProfileRepository
 import com.steffy.reclaim.data.profile.WeightRepository
@@ -15,6 +17,8 @@ class ReclaimApplication : Application() {
         private set
     lateinit var reclaimRepository: ReclaimRepository
         private set
+    lateinit var healthCoachRepository: HealthCoachRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -23,5 +27,6 @@ class ReclaimApplication : Application() {
         profileRepository = profileRepo
         weightRepository = profileRepo
         reclaimRepository = RoomReclaimRepository(database)
+        healthCoachRepository = RoomHealthCoachRepository(database)
     }
 }

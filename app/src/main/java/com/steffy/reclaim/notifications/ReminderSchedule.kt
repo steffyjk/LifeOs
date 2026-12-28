@@ -95,9 +95,9 @@ object ReminderSchedule {
     ): ReminderCopy {
         if (hideLockScreenText) {
             return when (kind) {
-                ReminderKind.MORNING -> ReminderCopy("RECLAIM", "Your morning check-in is ready.")
-                ReminderKind.EVENING_MIRROR -> ReminderCopy("RECLAIM", "60-second evening reflection is ready.")
-                ReminderKind.ABSENCE_48H -> ReminderCopy("RECLAIM", "Your goals are waiting when you're ready.")
+                ReminderKind.MORNING -> ReminderCopy("LifeOs", "Your morning check-in is ready.")
+                ReminderKind.EVENING_MIRROR -> ReminderCopy("LifeOs", "60-second evening reflection is ready.")
+                ReminderKind.ABSENCE_48H -> ReminderCopy("LifeOs", "Your goals are waiting when you're ready.")
             }
         }
         return when (kind) {

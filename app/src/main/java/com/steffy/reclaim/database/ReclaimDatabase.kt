@@ -16,8 +16,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         XpEventEntity::class,
         MirrorEntryEntity::class,
         AppMetaEntity::class,
+        HealthCoachProfileEntity::class,
+        DailyHealthLogEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class ReclaimDatabase : RoomDatabase() {
@@ -28,6 +30,7 @@ abstract class ReclaimDatabase : RoomDatabase() {
     abstract fun xpEventDao(): XpEventDao
     abstract fun mirrorDao(): MirrorDao
     abstract fun appMetaDao(): AppMetaDao
+    abstract fun healthCoachDao(): HealthCoachDao
 
     companion object {
         const val DATABASE_NAME = "reclaim_database"
@@ -101,6 +104,38 @@ abstract class ReclaimDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `health_coach_profile` (" +
+                        "`id` INTEGER NOT NULL, `onboardingCompleted` INTEGER NOT NULL, " +
+                        "`name` TEXT NOT NULL, `sex` TEXT NOT NULL, `age` INTEGER NOT NULL, " +
+                        "`heightCm` REAL NOT NULL, `startingWeightKg` REAL NOT NULL, " +
+                        "`currentWeightKg` REAL NOT NULL, `targetWeightKg` REAL NOT NULL, " +
+                        "`durationMonths` INTEGER NOT NULL, `journeyStartEpochDay` INTEGER NOT NULL, " +
+                        "`dietType` TEXT NOT NULL, `mealPattern` TEXT NOT NULL, " +
+                        "`foodEnvironment` TEXT NOT NULL, `activityLevel` TEXT NOT NULL, " +
+                        "`jointFilter` TEXT NOT NULL, `wakeTime` TEXT NOT NULL, `sleepTime` TEXT NOT NULL, " +
+                        "`cutoutsCsv` TEXT NOT NULL, `coachStyle` TEXT NOT NULL, " +
+                        "`dailyCalories` INTEGER NOT NULL, `dailyProteinG` INTEGER NOT NULL, " +
+                        "`dailyWaterMl` INTEGER NOT NULL, `dailyStepsTarget` INTEGER NOT NULL, " +
+                        "`dailySleepHours` REAL NOT NULL, `weeklyOnPlateDays` INTEGER NOT NULL, " +
+                        "`paceKgPerWeek` REAL NOT NULL, PRIMARY KEY(`id`))",
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `daily_health_logs` (" +
+                        "`epochDay` INTEGER NOT NULL, `stepsCount` INTEGER NOT NULL, " +
+                        "`waterMl` INTEGER NOT NULL, `breakfastDone` INTEGER NOT NULL, " +
+                        "`lunchDone` INTEGER NOT NULL, `dinnerDone` INTEGER NOT NULL, " +
+                        "`mealNotes` TEXT NOT NULL, `sleepHours` REAL NOT NULL, " +
+                        "`workoutDone` INTEGER NOT NULL, `sugarFree` INTEGER NOT NULL, " +
+                        "`noJunk` INTEGER NOT NULL, `noLateEating` INTEGER NOT NULL, " +
+                        "`submittedAt` INTEGER, `moodScore` INTEGER NOT NULL, " +
+                        "`nightNote` TEXT NOT NULL, PRIMARY KEY(`epochDay`))",
+                )
+            }
+        }
+
         @Volatile
         private var instance: ReclaimDatabase? = null
 
@@ -109,7 +144,7 @@ abstract class ReclaimDatabase : RoomDatabase() {
                 context.applicationContext,
                 ReclaimDatabase::class.java,
                 DATABASE_NAME,
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build().also { instance = it }
         }
     }

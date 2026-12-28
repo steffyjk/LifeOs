@@ -64,7 +64,7 @@ class ReminderScheduleTest {
     @Test
     fun lockScreenPrivacyHidesDetailedCopy() {
         val privateCopy = ReminderSchedule.copyFor(ReminderKind.ABSENCE_48H, MentorTone.FIRM, hideLockScreenText = true)
-        assertEquals("RECLAIM", privateCopy.title)
+        assertEquals("LifeOs", privateCopy.title)
         assertFalse(privateCopy.body.contains("2 days"))
 
         val publicCopy = ReminderSchedule.copyFor(ReminderKind.ABSENCE_48H, MentorTone.FIRM, hideLockScreenText = false)
